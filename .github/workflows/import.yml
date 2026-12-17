@@ -1,87 +1,29 @@
-name: Mobile v16
+name: Verify offline assets
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/import.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  update:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: |
+      - name: Verify cached files, byte count and bundle revision
+        run: |
           node <<'NODE'
-          const fs=require('fs'),hash=require('crypto').createHash('sha256')
-          function edit(f,...pairs){
-           let s=fs.readFileSync(f,'utf8')
-           for(let [a,b] of pairs){
-            if(!s.includes(a))throw Error(f+' '+a)
-            s=s.replaceAll(a,()=>b)
-           }
-           fs.writeFileSync(f,s)
+          const fs = require('node:fs')
+          const hash = require('node:crypto').createHash('sha256')
+          const bundle = JSON.parse(fs.readFileSync('offline-bundle.json'))
+          let bytes = 0
+          for (const name of bundle.files) {
+            const data = fs.readFileSync(name)
+            bytes += data.length
+            hash.update(name).update(data)
           }
-          const boot='<script>window.isleLite=matchMedia("(pointer: coarse)").matches||navigator.maxTouchPoints>0||/MicroMessenger/i.test(navigator.userAgent);if(isleLite)document.documentElement.classList.add("lite16")</script><style>html.lite16 *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style>'
-          for(let f of ['index.html','bay.html','cabin.html'])edit(f,['</head>',boot+'</head>'])
-          edit('index.html',['explore.js?v=15','explore.js?v=16'],['./bay.html"','./bay.html?v=16"'],['.html?album=1','.html?album=1&v=16'])
-          for(let f of ['explore.js','harbour-view.js'])edit(f,['world.js?v=10','world.js?v=16'],[f==='explore.js'?'weather.js?v=15':'weather.js?v=13','weather.js?v=16'])
-          edit('explore.js',["travel('./cabin.html')","travel('./cabin.html?v=16')"],["travel('./bay.html')","travel('./bay.html?v=16')"],
-           ["const phone=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;","const phone=window.isleLite;"],
-           ['?380000:phone?570000','?(phone?150000:380000):phone?285000'],
-           ['if(now-last<','if(phone&&now-last<31)return;\n if(now-last<'],
-           ['(!renderer.gpu||phone)','!renderer.gpu'],['phone?275000','phone?102000'])
-          edit('world.js',['images.powder),n=20','images.powder),n=window.isleLite?12:20'])
-          edit('weather.js',["!reflections&&(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0)","window.isleLite"],
-           ['0,1500)','0,540)'],['0,190)','0,100)'],['mobile?5','mobile?8'],
-           ['  lamps=[];', '  updateLamps(L,underway)\n }\n function updateLamps(L,underway){\n  const f=L.f;lamps=[];'],
-           [' return (L,W,H,t,state',' let prior;\n return (L,W,H,t,state'],
-           ['if(changed){\n   staticSky','if(changed&&mobile&&!reflections&&!onTower&&prior&&W===w&&H===h&&L.c===prior.c&&L.s===prior.s&&L.u===prior.u){\n   g.drawImage(base,0,0);L.moonX=moon;L.moonY=prior.moonY;L.moonR=prior.moonR;updateLamps(L,false)\n  }else if(changed){\n   prior=onTower?null:L;\n   staticSky'])
-          edit('harbour-view.js',['renderer.js?v=10','renderer.js?v=15'],['quality===1||!renderer.gpu','quality===1||(window.isleLite&&!quality)||!renderer.gpu'],['low?385000','low?(window.isleLite?174000:385000)'])
-          edit('bay.html',['harbour-view.js?v=13','harbour-view.js?v=16'],['min(2,window.devicePixelRatio','min(window.isleLite?1:2,window.devicePixelRatio'],['1310000/(ww*hh)','(window.isleLite?284000:1310000)/(ww*hh)'],
-           ['const nx=208,nz=147','const nx=window.isleLite?96:208,nz=window.isleLite?70:147'],['quality===1?624','window.isleLite&&quality!==2?300:quality===1?624'],
-           ['quality===1?317000','window.isleLite&&quality!==2?170000:quality===1?317000'],['antialias:true,depth:true','antialias:!window.isleLite,depth:true'],
-           ['if(delta<(limited','if(window.isleLite&&frameAt&&delta<.031)return;\n if(delta<(limited'],['min(W,628)','min(W,window.isleLite?260:628)'],['speed<9&&','!window.isleLite&&speed<9&&'])
-          edit('cabin.html',['antialias:true,stencil','antialias:!window.isleLite,stencil'],
-           ['qualityChoice.value=mode;',`if(window.isleLite&&mode==='smooth'){
-            profile.pixelRatio=Math.min(.82,Math.sqrt(198000/(innerWidth*innerHeight)));
-            Object.assign(profile,{snow:70,embers:9,steam:4});
-           }
-           qualityChoice.value=mode;`],
-           ['let lastFrame=0;',`let lastFrame=0;
-          const tiny=[],sphere=new THREE.Sphere(),hiddenParts=[];
-          function mobileRender(cam){
-           if(!tiny.length){
-            scene.updateMatrixWorld(true);
-            scene.traverse(o=>{
-             if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.material.isMeshStandardMaterial||o.material.map||o.material.emissive?.getHex())return;
-             if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
-             if(sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld).radius<.16)tiny.push(o);
-            });
-           }
-           cam.updateMatrixWorld();
-           const focal=Math.abs(cam.projectionMatrix.elements[5])*innerHeight*.5;
-           for(const o of tiny){
-            if(!o.visible||!o.geometry.boundingSphere)continue;
-            sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
-            if(sphere.radius*focal<3.4*sphere.center.distanceTo(cam.position)){
-             hiddenParts.push(o);o.visible=false;
-            }
-           }
-           try{renderer.render(scene,cam)}finally{for(const o of hiddenParts)o.visible=true;hiddenParts.length=0}
-          }`],
-           ['const elapsed=lastFrame?',`if(window.isleLite&&lastFrame&&t-lastFrame<(pictureGallery.opened ? .15 : .031))return;
-           const elapsed=lastFrame?`],
-           ['renderer.render(scene,activeCamera);',"if(window.isleLite&&qualityChoice.value==='smooth'&&activeCamera.isPerspectiveCamera)mobileRender(activeCamera);else renderer.render(scene,activeCamera);"])
-          const file='offline-bundle.json',b=JSON.parse(fs.readFileSync(file))
-          b.bytes=0
-          for(let n of b.files){let d=fs.readFileSync(n);b.bytes+=d.length;hash.update(n).update(d)}
-          b.version=hash.digest('hex').slice(0,24)
-          console.log(b.version,b.bytes)
-          if(b.version!=='c5957ce9731b51cba7ad03a0')throw Error('Unexpected build')
-          fs.writeFileSync(file,JSON.stringify(b))
+          const version = hash.digest('hex').slice(0, 24)
+          console.log({bytes, version})
+          if (version !== bundle.version || bytes !== bundle.bytes) {
+            throw Error('Refresh offline-bundle.json before release')
+          }
           NODE
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add index.html bay.html cabin.html explore.js world.js weather.js harbour-view.js offline-bundle.json
-          git commit -m 'Reduce rendering cost on mobile and WeChat across island, cabin and sailing'
-          git push origin HEAD:main
