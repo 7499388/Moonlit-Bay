@@ -19,9 +19,10 @@ function texture(source){
  return {w:a.width,h:a.height,d:new Uint32Array(g.getImageData(0,0,a.width,a.height).data.buffer)}
 }
 export function createRenderer(canvas,parts,fogEnd=83){
- const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true});
+ const aa=!(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0);
+ const gl=canvas.getContext('webgl2',{alpha:true,antialias:aa,premultipliedAlpha:true});
  if(gl){
-  const r=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
+  const r=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:aa});
   r.setClearColor(0,0);
   const pass=islandPass(r,parts,fogEnd);
   return {gpu:true,render(L,w,h,layer){

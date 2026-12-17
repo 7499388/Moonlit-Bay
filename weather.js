@@ -19,8 +19,10 @@ export function weather(back,front,lights,reflections){
   ctx.drawImage(sky,0,sky.height-896,sky.period,896,0,0,c.width,c.height);
   Object.assign(reflections,{w:c.width,h:c.height,d:ctx.getImageData(0,0,c.width,c.height).data})
  }
+ const mobile=!reflections&&(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0);
  const snow=Array.from({length:430},()=>[rand(),rand(),rand(),rand()]);
  const waves=Array.from({length:11500},()=>[rand(),rand()**2,rand(),rand()]);
+ const ripples=mobile?waves.slice(0,1500):waves,flakes=mobile?snow.slice(0,190):snow;
  let w,h,lamps=[],waterline=0,moon=0;
  function occluded(x,y,z,L){
   const dx=x-L.x,dy=y-L.y,dz=z-L.z,len=hypot(dx,dz);
@@ -36,7 +38,7 @@ export function weather(back,front,lights,reflections){
   const {cx,cy,f,u,v}=L,a=Math.atan2(L.s,L.c),k=sky.period/tau;
   let hor=waterline=L.horizon;
   g.fillStyle='#03091f';g.fillRect(0,0,w,h);
-  const step=underway?3:w>1500?3:2;
+  const step=mobile?5:underway?3:w>1500?3:2;
   for(let x=0;x<w;x+=step){
    let sx=(x-cx)*v/f,t=atan(sx),scale=f/(max(.09,v*v)*cos(t)),delta=(a+t+PI+tau)%tau;
    const px=delta*k,b=scale/k;
@@ -55,7 +57,7 @@ export function weather(back,front,lights,reflections){
    const gradient=g.createLinearGradient(0,hor-1,0,hor+f*.76);
    for(const [t,c] of [[0,'#336189'],[.05,'#1a466a'],[.19,'#123556'],[.48,'#0a2642'],[1,'#05162b']])gradient.addColorStop(t,c);
    g.fillStyle=gradient;g.fillRect(0,hor-1,w,h-hor+1);
-   if(!underway)for(const [A,B,C,D] of waves){if(hor+B*f*1.22>h)continue;
+   if(!underway)for(const [A,B,C,D] of ripples){if(hor+B*f*1.22>h)continue;
     let x=A*w,y=hor+B*f*1.22,s=(.024+B)*f*.057*(.1+C);
     const light=exp(-(((x-moon)/(.041*f+.16*B*f))**2));
     g.fillStyle=D<.56?'rgba(2,10,33,'+(.18+C*.26)+')':'rgba(110,201,244,'+(.12*D+.18*C+light*.39)+')';
@@ -116,7 +118,7 @@ export function weather(back,front,lights,reflections){
   }
   if(state.snow){
    fx.save();fx.globalCompositeOperation='lighter';fx.fillStyle='rgb(235,247,255)';fx.shadowBlur=0;fx.filter='none';
-   for(let [a,b,c,d] of snow){
+   for(let [a,b,c,d] of flakes){
     let X=(a+t*(.008+.005*d)+.014*sin(t*.37+23*b)-Math.atan2(L.s,L.c)/tau*4+4)%1;
     let Y=(b+t*(.022+c*.064)+L.u*.66+1)%1;
     fx.globalAlpha=(.22+d*.58)*min(1,7*Y,7*(1-Y));
@@ -131,7 +133,7 @@ export function weather(back,front,lights,reflections){
   if(changed){
    staticSky(L,W,H,state.sailing);
    if(onTower)drawFromTower(g,L);
-   if(!state.sailing){base.width=W;base.height=H;bg.drawImage(back,0,0)}
+   if(!state.sailing){if(base.width!==W||base.height!==H){base.width=W;base.height=H}bg.drawImage(back,0,0)}
   }else g.drawImage(base,0,0);
   animate(L,t,state)
  }

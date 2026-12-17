@@ -1,8 +1,8 @@
 import {landmarks,actions,clues,walk,ground,height,trail,coast,lake,trees,trails,rng,clamp} from './terrain.js';
 import {build} from './world.js?v=10';
-import {createRenderer,lens} from './renderer.js?v=10';
+import {createRenderer,lens} from './renderer.js?v=15';
 import {createWalkLook,islandKey,limitPitch} from './walk-look.js?v=9';
-import {weather} from './weather.js?v=13';
+import {weather} from './weather.js?v=15';
 import {createScope} from './spyglass.js?v=11';
 import {renderKeepsake} from './keepsake-audio.js';
 const $=id=>document.getElementById(id),{sin,cos,PI,hypot,abs,min,max}=Math;
@@ -29,7 +29,7 @@ const area=()=>{
 };
 function compass(){
  const c=$('compass'),W=c.clientWidth;if(!W)return;
- c.width=2*W;c.height=108;const g=c.getContext('2d');g.scale(2,2);
+ if(c.width!==2*W||c.height!==108){c.width=2*W;c.height=108}const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,W,54);
  const labels=['N','NE','E','SE','S','SW','W','NW'];
  const a=player.a*180/PI;
  for(let j=Math.floor(a/5)-12;j<=Math.floor(a/5)+12;j++){
@@ -311,9 +311,10 @@ pad.onpointermove=e=>{
  joy.x=x/d;joy.y=-y/d;pad.firstElementChild.style.transform='translate('+joy.x*32+'px,'+-joy.y*32+'px)'
 };
 pad.onlostpointercapture=e=>{if(stick===e.pointerId){stick=null;joy.x=joy.y=0;pad.firstElementChild.style.transform=''}};
+const phone=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
 function size(){
- const cap=prefs.quality==='high'?2250000:prefs.quality==='low'?380000:renderer?.gpu?1650000:1090000;
- const ratio=min(1.8,devicePixelRatio||1,Math.sqrt(cap/(innerWidth*innerHeight)));
+ const cap=prefs.quality==='high'?2250000:prefs.quality==='low'?380000:phone?570000:renderer?.gpu?1650000:1090000;
+ const ratio=min(phone&&prefs.quality!=="high"?1.3:1.8,devicePixelRatio||1,Math.sqrt(cap/(innerWidth*innerHeight)));
  w=Math.round(innerWidth*ratio);h=Math.round(innerHeight*ratio);dirty=true;compass()
 }
 window.addEventListener('resize',size);
@@ -323,7 +324,7 @@ function frame(now){
  if(document.querySelector('#desk[open],.photo-room[open]')){last=now;return}
  if(document.hidden||leaving||view||scope.active){last=now;return}
  if(now-last<(dirty||keys.size||joy.x||joy.y?0:30))return;
- const dt=min(.26,(now-last)/1000);last=now;t+=dt;
+ const dt=min(phone ? .085 : .26,(now-last)/1000);last=now;t+=dt;
  look.update(dt);
  const turn=k('ArrowRight')-k('ArrowLeft'),pitch=k('ArrowUp')-k('ArrowDown');
  if(turn||pitch){player.a+=turn*dt*1.52;player.p=limitPitch(player.p+pitch*dt*1.16);dirty=true}
@@ -337,14 +338,14 @@ function frame(now){
   }else walk(player,dx,dz);
   pace+=speed*len*3.5;dirty=true;
  }
- if(dirty&&!renderer.gpu&&prefs.quality==='auto'){
-   moving=true;settled=now+140
+ if(dirty&&(!renderer.gpu||phone)&&prefs.quality==='auto'){
+   moving=true;settled=now+(phone?420:140)
  }
  if(moving&&now>settled&&!dirty){moving=false;dirty=true}
  if(dirty){
   if(!top)player.y=height(player.x,player.z)+1.64+(prefs.calm?0:sin(pace)*.022);
   L=lens(player,w,h);
-  const scale=moving?min(1,Math.sqrt(315000/(w*h))):1;
+  const scale=moving?min(1,Math.sqrt((phone?275000:315000)/(w*h))):1;
   const rw=Math.round(w*scale),rh=Math.round(h*scale);
   renderer.render(moving?lens(player,rw,rh):L,rw,rh);prompt();compass()
  }
