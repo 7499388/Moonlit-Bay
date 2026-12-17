@@ -1,4 +1,4 @@
-name: Import Moonlit Bay V14
+name: Optimize mobile rendering
 on:
   push:
     branches: [main]
@@ -6,72 +6,54 @@ on:
 permissions:
   contents: write
 jobs:
-  import-site:
+  update:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - name: Retrieve and verify public V14 static assets
-        shell: python
-        run: |
-          import hashlib, json, pathlib, re, urllib.request, concurrent.futures, time
-          root = 'https://little-infinity-moonlit-bay.smart-mochi-9602.chatgpt.site/'
-          def fetch(f):
-              for n in range(3):
-                  try:
-                      with urllib.request.urlopen(root+f, timeout=35) as r:
-                          return r.read()
-                  except Exception:
-                      if n==2: raise
-                      time.sleep(2)
-          manifest=json.loads(fetch('offline-bundle.json'))
-          files=sorted(manifest['files']+['Moonlit-Bay-Offline.html'])
-          assert len(files)==106 and all(re.fullmatch(r'(?:(?:vendor|utils)/)?[A-Za-z0-9][\w.-]*',f) for f in files)
-          def get(f):
-              b=fetch({'index.html':'','bay.html':'bay','cabin.html':'cabin'}.get(f,f))
-              return b.replace(b'\r\n',b'\n') if f.endswith(('.js','.html','.css','.webmanifest','.svg','.LICENSE')) else b
-          with concurrent.futures.ThreadPoolExecutor(5) as pool:
-              data=dict(zip(files,pool.map(get,files)))
-          # Strip only an insertion whose removal reproduces the original file hash.
-          originals={
-              'index.html':(30284,2880727,'e46bb0b26d383375e196ac41af01c4703f053e6082d68e560c4144867d6ab324'),
-              'bay.html':(295527,24566196,'3984499a9a91d79c4c3f7fa210dca39ff38d311cfcf5fd1e92f3ba9a01acf3dd'),
-              'cabin.html':(60225,5774346,'3bd70c32dea9ae262ac43e232df66aaee91ce855d4dec5ef1036edfb45cb9f9a'),
-              'Moonlit-Bay-Offline.html':(20346593,1750365442,'024cbb686e9389e56927ef7c17eec22f58f87e40134e8b58b2e36707be211bc5')}
-          for f,(size,total,digest) in originals.items():
-              b=data[f]; n=len(b)-size
-              if n<=0: continue
-              target=sum(b)-total
-              def recover(i):
-                  if not 0<=i<=size or sum(b[i:i+n])!=target: return False
-                  candidate=b[:i]+b[i+n:]
-                  if hashlib.sha256(candidate).hexdigest()!=digest: return False
-                  data[f]=candidate
-                  return True
-              if any(recover(i) for tag in [b'<head>',b'</head>',b'<body>',b'</body>',b'</html>'] for i in (b.find(tag),b.find(tag)+len(tag),b.find(tag)-n)): continue
-              acc=sum(b[:n])
-              for i in range(size+1):
-                  if acc==target and recover(i): break
-                  if i<size: acc+=b[i+n]-b[i]
-              else: raise ValueError('Cannot restore '+f)
-          h=hashlib.sha256()
-          for f,b in data.items(): h.update((f+'\0'+hashlib.sha256(b).hexdigest()).encode())
-          if h.hexdigest()!='74030fc96d45cbf5ccaaea2c34772d99cfba43ef150a9e9ac7dd6a670028e3cf':
-              print([(f,len(b),hashlib.sha256(b).hexdigest()[:8]) for f,b in data.items()]); raise ValueError('Unexpected V14 files')
-          for f,b in data.items():
-              p=pathlib.Path(f); p.parent.mkdir(exist_ok=True)
-              if f=='index.html': b=b.replace(b"new URL('./bay',location.href)",b"new URL('./bay.html',location.href)")
-              if f=='offline-worker.js': b=b.replace(b'{"index.html":"","bay.html":"bay","cabin.html":"cabin"}',b'{"index.html":""}').replace(b'moonlit-offline-',b'moonlit-bay-gh14-')
-              if f=='Moonlit-Bay-Offline.html': b=b.replace((root+'?v=13').encode(),b'https://7499388.github.io/Moonlit-Bay/')
-              p.write_bytes(b)
-          manifest['version']='74030fc96d45cbf5ccaaea2c'
-          manifest['bytes']=sum(pathlib.Path(f).stat().st_size for f in manifest['files'])
-          pathlib.Path('offline-bundle.json').write_text(json.dumps(manifest))
-          pathlib.Path('.nojekyll').touch()
-      - name: Commit verified site
-        run: |
+      - uses: actions/checkout@v5
+      - run: |
+          node <<'NODE'
+          const fs=require('fs'),crypto=require('crypto')
+          function edit(file,changes){
+           let s=fs.readFileSync(file,'utf8')
+           for(const [a,b] of changes){
+            if(!s.includes(a))throw Error(file+' '+a)
+            s=s.replace(a,()=>b)
+           }
+           fs.writeFileSync(file,s)
+          }
+          edit('index.html',[['explore.js?v=14','explore.js?v=15']])
+          edit('explore.js',[
+           ['renderer.js?v=10','renderer.js?v=15'],['weather.js?v=13','weather.js?v=15'],
+           ['function size(){',"const phone=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;\nfunction size(){"],
+           ['?380000:renderer','?380000:phone?570000:renderer'],
+           ['min(1.8,device','min(phone&&prefs.quality!=="high"?1.3:1.8,device'],
+           ['!renderer.gpu&&prefs.quality','(!renderer.gpu||phone)&&prefs.quality'],
+           ['settled=now+140','settled=now+(phone?420:140)'],
+           ['315000/(w*h)','(phone?275000:315000)/(w*h)'],
+           ['c.width=2*W;c.height=108;const g=c.getContext(\'2d\');g.scale(2,2);',"if(c.width!==2*W||c.height!==108){c.width=2*W;c.height=108}const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,W,54);"],
+           ['.26,(now-last)','phone ? .085 : .26,(now-last)']
+          ])
+          edit('renderer.js',[
+           [' const gl=canvas'," const aa=!(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0);\n const gl=canvas"],
+           ['antialias:true','antialias:aa'],['antialias:true','antialias:aa']
+          ])
+          edit('weather.js',[
+           [' const snow='," const mobile=!reflections&&(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0);\n const snow="],
+           [' let w,h,lamps',' const ripples=mobile?waves.slice(0,1500):waves,flakes=mobile?snow.slice(0,190):snow;\n let w,h,lamps'],
+           ['step=underway','step=mobile?5:underway'],
+           ['of waves){','of ripples){'],['of snow){','of flakes){'],
+           ['base.width=W;base.height=H;','if(base.width!==W||base.height!==H){base.width=W;base.height=H}']
+          ])
+          const file='offline-bundle.json',b=JSON.parse(fs.readFileSync(file)),hash=crypto.createHash('sha256')
+          b.bytes=0
+          for(let name of b.files){let data=fs.readFileSync(name);b.bytes+=data.length;hash.update(name).update(data)}
+          b.version=hash.digest('hex').slice(0,24)
+          console.log(b.version,b.bytes)
+          if(b.version!=='d67770243c19ce25397176d0')throw Error('Unexpected build')
+          fs.writeFileSync(file,JSON.stringify(b))
+          NODE
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .
-          git commit -m 'Publish Moonlit Bay V14 static files for GitHub Pages'
+          git add index.html explore.js weather.js renderer.js offline-bundle.json
+          git commit -m 'Reduce mobile walking and camera render cost and refresh offline bundle'
           git push origin HEAD:main
