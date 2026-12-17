@@ -1,0 +1,55 @@
+name: Import Moonlit Bay V14
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import.yml']
+permissions:
+  contents: write
+jobs:
+  import-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve and verify public V14 static assets
+        shell: python
+        run: |
+          import hashlib, json, pathlib, re, urllib.request, concurrent.futures, time
+          root = 'https://little-infinity-moonlit-bay.smart-mochi-9602.chatgpt.site/'
+          def fetch(f):
+              for n in range(3):
+                  try:
+                      with urllib.request.urlopen(root+f, timeout=35) as r:
+                          return r.read()
+                  except Exception:
+                      if n==2: raise
+                      time.sleep(2)
+          manifest=json.loads(fetch('offline-bundle.json'))
+          files=sorted(manifest['files']+['Moonlit-Bay-Offline.html'])
+          assert len(files)==106 and all(re.fullmatch(r'(?:(?:vendor|utils)/)?[A-Za-z0-9][\w.-]*',f) for f in files)
+          def get(f):
+              b=fetch({'index.html':'','bay.html':'bay','cabin.html':'cabin'}.get(f,f))
+              return b.replace(b'\r\n',b'\n') if f.endswith(('.js','.html','.css','.webmanifest','.svg','.LICENSE')) else b
+          with concurrent.futures.ThreadPoolExecutor(5) as pool:
+              data=dict(zip(files,pool.map(get,files)))
+          h=hashlib.sha256()
+          for f,b in data.items(): h.update((f+'\0'+hashlib.sha256(b).hexdigest()).encode())
+          if h.hexdigest()!='74030fc96d45cbf5ccaaea2c34772d99cfba43ef150a9e9ac7dd6a670028e3cf':
+              print([(f,len(b),hashlib.sha256(b).hexdigest()[:8]) for f,b in data.items()]); raise ValueError('Unexpected V14 files')
+          for f,b in data.items():
+              p=pathlib.Path(f); p.parent.mkdir(exist_ok=True)
+              if f=='index.html': b=b.replace(b"new URL('./bay',location.href)",b"new URL('./bay.html',location.href)")
+              if f=='offline-worker.js': b=b.replace(b'{"index.html":"","bay.html":"bay","cabin.html":"cabin"}',b'{"index.html":""}').replace(b'moonlit-offline-',b'moonlit-bay-gh14-')
+              if f=='Moonlit-Bay-Offline.html': b=b.replace((root+'?v=13').encode(),b'https://7499388.github.io/Moonlit-Bay/')
+              p.write_bytes(b)
+          manifest['version']='74030fc96d45cbf5ccaaea2c'
+          manifest['bytes']=sum(pathlib.Path(f).stat().st_size for f in manifest['files'])
+          pathlib.Path('offline-bundle.json').write_text(json.dumps(manifest))
+          pathlib.Path('.nojekyll').touch()
+      - name: Commit verified site
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .
+          git commit -m 'Publish Moonlit Bay V14 static files for GitHub Pages'
+          git push origin HEAD:main
