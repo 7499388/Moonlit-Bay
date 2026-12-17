@@ -1,59 +1,29 @@
-name: Optimize mobile rendering
+name: Verify offline assets
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/import.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  update:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: |
+      - name: Verify cached files, byte count and bundle revision
+        run: |
           node <<'NODE'
-          const fs=require('fs'),crypto=require('crypto')
-          function edit(file,changes){
-           let s=fs.readFileSync(file,'utf8')
-           for(const [a,b] of changes){
-            if(!s.includes(a))throw Error(file+' '+a)
-            s=s.replace(a,()=>b)
-           }
-           fs.writeFileSync(file,s)
+          const fs = require('node:fs')
+          const hash = require('node:crypto').createHash('sha256')
+          const bundle = JSON.parse(fs.readFileSync('offline-bundle.json'))
+          let bytes = 0
+          for (const name of bundle.files) {
+            const data = fs.readFileSync(name)
+            bytes += data.length
+            hash.update(name).update(data)
           }
-          edit('index.html',[['explore.js?v=14','explore.js?v=15']])
-          edit('explore.js',[
-           ['renderer.js?v=10','renderer.js?v=15'],['weather.js?v=13','weather.js?v=15'],
-           ['function size(){',"const phone=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;\nfunction size(){"],
-           ['?380000:renderer','?380000:phone?570000:renderer'],
-           ['min(1.8,device','min(phone&&prefs.quality!=="high"?1.3:1.8,device'],
-           ['!renderer.gpu&&prefs.quality','(!renderer.gpu||phone)&&prefs.quality'],
-           ['settled=now+140','settled=now+(phone?420:140)'],
-           ['315000/(w*h)','(phone?275000:315000)/(w*h)'],
-           ['c.width=2*W;c.height=108;const g=c.getContext(\'2d\');g.scale(2,2);',"if(c.width!==2*W||c.height!==108){c.width=2*W;c.height=108}const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,W,54);"],
-           ['.26,(now-last)','phone ? .085 : .26,(now-last)']
-          ])
-          edit('renderer.js',[
-           [' const gl=canvas'," const aa=!(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0);\n const gl=canvas"],
-           ['antialias:true','antialias:aa'],['antialias:true','antialias:aa']
-          ])
-          edit('weather.js',[
-           [' const snow='," const mobile=!reflections&&(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0);\n const snow="],
-           [' let w,h,lamps',' const ripples=mobile?waves.slice(0,1500):waves,flakes=mobile?snow.slice(0,190):snow;\n let w,h,lamps'],
-           ['step=underway','step=mobile?5:underway'],
-           ['of waves){','of ripples){'],['of snow){','of flakes){'],
-           ['base.width=W;base.height=H;','if(base.width!==W||base.height!==H){base.width=W;base.height=H}']
-          ])
-          const file='offline-bundle.json',b=JSON.parse(fs.readFileSync(file)),hash=crypto.createHash('sha256')
-          b.bytes=0
-          for(let name of b.files){let data=fs.readFileSync(name);b.bytes+=data.length;hash.update(name).update(data)}
-          b.version=hash.digest('hex').slice(0,24)
-          console.log(b.version,b.bytes)
-          if(b.version!=='d67770243c19ce25397176d0')throw Error('Unexpected build')
-          fs.writeFileSync(file,JSON.stringify(b))
+          const version = hash.digest('hex').slice(0, 24)
+          console.log({bytes, version})
+          if (version !== bundle.version || bytes !== bundle.bytes) {
+            throw Error('Refresh offline-bundle.json before release')
+          }
           NODE
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add index.html explore.js weather.js renderer.js offline-bundle.json
-          git commit -m 'Reduce mobile walking and camera render cost and refresh offline bundle'
-          git push origin HEAD:main
