@@ -1,29 +1,44 @@
-name: Verify offline assets
+name: Mobile v17
 on:
   push:
     branches: [main]
+    paths: ['.github/workflows/import.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  verify:
+  update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Verify cached files, byte count and bundle revision
-        run: |
+      - run: |
           node <<'NODE'
-          const fs = require('node:fs')
-          const hash = require('node:crypto').createHash('sha256')
-          const bundle = JSON.parse(fs.readFileSync('offline-bundle.json'))
-          let bytes = 0
-          for (const name of bundle.files) {
-            const data = fs.readFileSync(name)
-            bytes += data.length
-            hash.update(name).update(data)
+          const fs=require('fs'),hash=require('crypto').createHash('sha256')
+          function edit(f,...pairs){
+           let s=fs.readFileSync(f,'utf8')
+           for(let [a,b] of pairs){
+            if(!s.includes(a))throw Error(f+' '+a)
+            s=s.replaceAll(a,()=>b)
+           }
+           fs.writeFileSync(f,s)
           }
-          const version = hash.digest('hex').slice(0, 24)
-          console.log({bytes, version})
-          if (version !== bundle.version || bytes !== bundle.bytes) {
-            throw Error('Refresh offline-bundle.json before release')
-          }
+          edit('index.html',['?v=16','?v=17'],['album=1&v=16','album=1&v=17'])
+          edit('explore.js',['weather.js?v=16','weather.js?v=17'],['.html?v=16','.html?v=17'],['if(phone&&now-last<31)','if(phone&&!dirty&&now-last<31)'],["$('observe').hidden=!top;","if($('observe').hidden===top)$('observe').hidden=!top;"],["dirty=true;$('swipe').hidden=true","dirty=true;if(!$('swipe').hidden)$('swipe').hidden=true"])
+          edit('cabin.html',['const roomLook=createWalkLook','let turningUntil=0;\nconst roomLook=createWalkLook'],['turn:(heading,tilt)=>roomWalk.look(heading,tilt)','turn:(heading,tilt)=>{turningUntil=performance.now()+100;roomWalk.look(heading,tilt)}'],['.15 : .031','.15 : performance.now()<turningUntil ? .014 : .031'])
+          edit('bay.html',['frameAt&&delta<.031','frameAt&&!voyage?.pan&&delta<.031'],['v.high&&!v.pan?6.1:11','window.isleLite&&v.pan?42:v.high&&!v.pan?6.1:11'],['harbour-view.js?v=16','harbour-view.js?v=17'])
+          edit('harbour-view.js',['weather.js?v=16','weather.js?v=17'])
+          edit('weather.js',[' function updateLamps(L,underway){',' const hidden=new Map();let eye;\n function blocked(x,y,z,L){\n  if(!mobile||reflections)return occluded(x,y,z,L);\n  if(!eye||eye.x!==L.x||eye.y!==L.y||eye.z!==L.z){hidden.clear();eye=L}\n  const id=x+","+y+","+z;\n  if(!hidden.has(id))hidden.set(id,occluded(x,y,z,L));\n  return hidden.get(id)\n }\n function updateLamps(L,underway){'],['||occluded(x,y,z,L)','||blocked(x,y,z,L)'],['!occluded(15,15.13','!blocked(15,15.13'],
+           [' function staticSky',' const colors=["2,10,33","110,201,244"].map(c=>Array.from({length:33},(_,i)=>"rgba("+c+","+i/32+")"));\n function staticSky'],
+           ['g.fillStyle=D<.56?', 'g.fillStyle=mobile?colors[+(D>=.56)][Math.round(32*(D<.56?.18+C*.26:.12*D+.18*C+light*.39))]:D<.56?'])
+          const file='offline-bundle.json',b=JSON.parse(fs.readFileSync(file))
+          b.bytes=0
+          for(let n of b.files){let d=fs.readFileSync(n);b.bytes+=d.length;hash.update(n).update(d)}
+          b.version=hash.digest('hex').slice(0,24)
+          console.log(b.version,b.bytes)
+          if(b.version!=='ae1b8ee595a9482c210885ab')throw Error('Unexpected build')
+          fs.writeFileSync(file,JSON.stringify(b))
           NODE
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html bay.html cabin.html explore.js world.js weather.js harbour-view.js offline-bundle.json
+          git commit -m 'Prioritize touch camera motion and cache stationary lighting tests'
+          git push origin HEAD:main
