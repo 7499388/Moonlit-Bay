@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "月光岛",
+  "short_name": "月光岛",
+  "lang": "zh-Hans",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#081528",
+  "theme_color": "#081528",
+  "icons": [
+    {
+      "src": "./offline-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

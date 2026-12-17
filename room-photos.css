@@ -1,0 +1,24 @@
+.photo-room{width:min(37rem,calc(100vw - 1.8rem));max-height:calc(100dvh - 2rem);
+ box-sizing:border-box;overflow:auto;padding:1.05rem;color:#f4e5cf;background:#211d19;
+ border:1px solid #9a7852;border-radius:.8rem;font:400 15px/1.5 system-ui}
+.photo-room::backdrop{background:#08080caa}
+.photo-room h2{font-size:1.2rem;margin:0}.photo-room h3{font-size:1rem;margin:.5rem 0}
+.photo-room p{color:#d6c2a9;margin:.45rem 0}
+.photo-room button,.photo-room a{display:inline-flex;align-items:center;box-sizing:border-box;
+ padding:.44rem .69rem;font:inherit;color:#f6e6cf;background:#382d23;border:1px solid #887052;
+ border-radius:.38rem;cursor:pointer;text-decoration:none}
+.photo-room button:disabled{opacity:.56}
+.photo-room .photo-head,.photo-room .photo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.46rem}
+.photo-room .photo-head{justify-content:space-between}
+.photo-room input{max-width:100%;font:inherit;color:inherit}
+.photo-room input[type=url]{width:100%;padding:.40rem;box-sizing:border-box;background:#211d19;
+ border:1px solid #887052;border-radius:.35rem}
+.photo-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.82rem 0}
+.photo-slots section{border:1px solid #6f5740;padding:.6rem;border-radius:.54rem;min-width:0}
+.photo-slots img{display:block;width:100%;height:7.1rem;object-fit:contain;background:#191613}
+.photo-room .photo-original{display:block;max-width:100%;max-height:67dvh;margin:.65rem auto;object-fit:contain}
+.photo-room form{margin:0}
+.photo-room [hidden]{display:none!important}
+@media (max-width:560px){.photo-slots{grid-template-columns:1fr}.photo-slots img{height:6rem}}
+
+.photo-room .photo-thumb{display:block;width:100%;padding:0;border:0}.photo-room [data-import]{display:block;margin:.8rem 0}.photo-room [data-import] input{display:block;margin-top:.4rem}.photo-slots .photo-actions{margin:.45rem 0}.photo-room [aria-pressed=true]{background:#735130}.photo-room [data-pages]{margin-bottom:.7rem}@media(max-width:560px){.photo-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.photo-slots .photo-actions button{padding:.25rem .4rem}.photo-slots label{display:block}}

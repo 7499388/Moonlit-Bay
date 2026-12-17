@@ -1,0 +1,53 @@
+#observe{position:absolute;display:flex;bottom:max(calc(var(--bottom) + 76px),14%);left:calc(50% + 8px);padding:0 21px;min-height:50px;background:#f4d6a4;color:#122337;border-color:#ffedc9;box-shadow:0 4px 22px #020b1f59;font-size:16px;font-weight:550;letter-spacing:.05em}
+#observe[hidden]{display:none}
+#observe kbd{background:#70411624;color:#253142}
+#hud.on-tower #use{left:calc(50% - 8px);transform:translateX(-100%)}
+#observe:hover{background:#ffebc7}
+@media(pointer:coarse),(max-width:730px),(max-height:480px) and (max-width:940px){
+ #hud.on-tower #use,#observe{right:var(--pad);left:auto;transform:none;bottom:calc(42px + var(--bottom));min-height:42px;height:44px;padding:0 15px}
+ #observe{bottom:calc(96px + var(--bottom))}
+ #observe kbd,.on-tower #swipe{display:none}
+}
+#spyglass{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#1b3546ad,#03101cdb 70%,#020911ee);color:#ffe7bc;touch-action:none;font:15px system-ui,'PingFang SC',sans-serif;user-select:none;-webkit-user-select:none;outline:none}
+#spyglass::backdrop{background:#05101cc7;backdrop-filter:blur(19px);-webkit-backdrop-filter:blur(19px)}
+#spyglass[open]{display:grid;place-items:center}
+#spyglass .instrument{position:relative;display:grid;place-items:center;width:min(93vw,73vh);width:min(93vw,73dvh);aspect-ratio:1;padding:0;border-radius:50%;box-shadow:0 0 0 2px #050e18,0 0 0 3px #9e835d,0 0 0 8px #152531,0 0 0 9px #776b588c,0 24px 98px #000d;background:#0e2235;animation:focusGlass .38s ease-out}
+#spyglass canvas{width:100%;height:100%;position:absolute;inset:0;display:block;cursor:grab;touch-action:none;outline:0;border-radius:50%}
+#spyglass canvas:active{cursor:grabbing}
+#spyglass .instrument:before{content:'';position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(from -28deg,#ac854d,#ead5a1,#7c5e38,#30291e,#766044,#e4cc9e,#3f2b1f,#ac854d)}
+#spyglass .instrument:after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px #081421,inset 0 0 18px 7px #040b17cc,inset 0 0 46px 6px #00102079;pointer-events:none}
+#spyglass button{display:flex;align-items:center;justify-content:center;padding:0;min-width:44px;height:44px;background:#0a1c2bc2;border:1px solid #dfc59850;border-radius:24px;cursor:pointer;color:#ffebc7;box-shadow:none;line-height:1;font:24px Georgia,serif;touch-action:manipulation}
+#spyglass button:hover,#spyglass button:focus-visible{background:#324657;border-color:#e4c592}
+#spyglass button:disabled{opacity:.35}
+#spyglass .glass-close{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));font:14px system-ui;padding:0 18px;letter-spacing:.09em;z-index:3}
+#spyglass .readout{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;font:17px/1.4 Georgia,serif;letter-spacing:.17em;color:#e7c695;white-space:nowrap}
+#spyglass .glass-info{font:13px/1.6 system-ui;letter-spacing:.14em;color:#c6d8e3}
+#spyglass .glass-controls,#spyglass .glass-targets,#spyglass .glass-zoom{display:flex;align-items:center;justify-content:center;gap:10px}
+#spyglass .glass-controls{position:absolute;bottom:max(3.4vh,env(safe-area-inset-bottom));gap:26px}
+#spyglass .glass-targets,#spyglass .glass-zoom{border:1px solid #e8cf9b42;padding:3px;box-sizing:border-box;border-radius:34px;background:#061522bd;white-space:nowrap}
+#spyglass .glass-targets button,#spyglass .glass-zoom button{background:transparent;border:0}
+#spyglass .glass-controls button:hover{background:#a7cde125}
+#spyglass .glass-name{display:grid;place-items:center;min-width:96px;color:#ffebc7;font:19px/1.34 'Songti SC',STSong,serif;letter-spacing:.18em;padding-left:.18em}
+#spyglass .mag{min-width:39px;text-align:center;font:19px Georgia,serif;font-variant-numeric:tabular-nums}
+#spyglass .glass-hint{position:absolute;left:22px;bottom:calc(3.4vh + 14px);font-size:13px;color:#b3c9d9;letter-spacing:.04em}
+@keyframes focusGlass{from{transform:scale(.89);opacity:.4}to{transform:scale(1);opacity:1}}
+@media(max-width:910px),(max-height:550px){#spyglass .glass-hint{display:none}}
+@media(max-width:560px) and (orientation:portrait){
+ #spyglass .instrument{width:min(91vw,57dvh)}
+ #spyglass .readout{top:max(29px,env(safe-area-inset-top));left:24px;transform:none;text-align:left;font-size:15px}
+ #spyglass .glass-controls{flex-direction:column-reverse;gap:12px;bottom:max(env(safe-area-inset-bottom),4.5dvh)}
+ #spyglass .glass-targets{gap:18px}
+ #spyglass .glass-close{top:max(22px,env(safe-area-inset-top));right:18px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #spyglass .instrument{width:82dvh}
+ #spyglass .readout{left:12px;top:15px;transform:none;text-align:left;font-size:13px}
+ #spyglass .glass-info{font-size:10px}
+ #spyglass .glass-controls{inset:auto 12px 12px;justify-content:space-between;pointer-events:none;align-items:flex-end}
+ #spyglass .glass-zoom,#spyglass .glass-targets{pointer-events:auto;flex-direction:column;gap:4px}
+ #spyglass .glass-name{min-width:0;font-size:15px;padding:8px 12px;letter-spacing:.08em}
+}
+@media(max-width:560px) and (min-height:720px) and (orientation:portrait){
+ #spyglass .glass-hint{display:block;left:0;right:0;bottom:calc(50% + min(45.5vw,28.5dvh) + 28px);text-align:center;font-size:12px;letter-spacing:.13em;color:#b3c9d9;pointer-events:none}
+}
+@media(prefers-reduced-motion:reduce){#spyglass .instrument{animation:none}}
