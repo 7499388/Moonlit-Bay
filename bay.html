@@ -2210,7 +2210,7 @@ function whisper(s,d=3.5){note.textContent=s;note.style.opacity=1;voyage.until=v
 let passage=null,preparing=null;
 const cameraButton=get('.lb-camera'),shoreButton=get('.shore-isle');
 function prepare(){
- if(!preparing)preparing=import('./harbour-view.js?v=16').then(m=>m.harbourView()).then(scene=>passage=scene).catch(e=>{preparing=null;console.warn('Harbour',e);return null});
+ if(!preparing)preparing=import('./harbour-view.js?v=17').then(m=>m.harbourView()).then(scene=>passage=scene).catch(e=>{preparing=null;console.warn('Harbour',e);return null});
  return preparing
 }
 function switchCamera(v,out,reframe){
@@ -2351,7 +2351,7 @@ root.addEventListener('keydown',e=>{
 function sailTick(dt){
  let v=voyage,s=ocean.ship;v.t+=dt; if(!v.noiseAt||v.t>v.noiseAt){v.noiseAt=v.t+4.4;audio.fx('rigging',v.wind)}
  if(v.high)galleryButtons(v);
- let factor=limited&&v.high?1:1-exp(-dt*(v.high&&!v.pan?6.1:11));
+ let factor=limited&&v.high?1:1-exp(-dt*(window.isleLite&&v.pan?42:v.high&&!v.pan?6.1:11));
  v.yaw=mix(v.yaw,v.yaw0,factor);v.look=mix(v.look,v.look0,factor);
  for(let [key,target] of [['wind',[1,.58,1.18,1.89][v.weather]],['fog',[0,.68,.19,.13][v.weather]],['rain',[0,0,.58,1][v.weather]]])v[key]=mix(v[key],target,1-exp(-dt*1.44));
  ocean.setStorm(v.wind);ocean.update(dt,game.moon,'idle');audio.score(false);
@@ -2900,7 +2900,7 @@ function animate(ts){
  requestAnimationFrame(animate);if(!game||document.hidden)return;
  if(letters.reading()&&ready){frameAt=0;return}
  const delta=frameAt?(ts-frameAt)/1000:.017;
- if(window.isleLite&&frameAt&&delta<.031)return;
+ if(window.isleLite&&frameAt&&!voyage?.pan&&delta<.031)return;
  if(delta<(limited&&!drag&&game.state==='idle'?.065:.014))return;
  frameAt=ts;let dt=clamp(delta,0,.075);
  if(passage?.scope.active){frameAt=0;return}

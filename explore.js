@@ -2,7 +2,7 @@ import {landmarks,actions,clues,walk,ground,height,trail,coast,lake,trees,trails
 import {build} from './world.js?v=16';
 import {createRenderer,lens} from './renderer.js?v=15';
 import {createWalkLook,islandKey,limitPitch} from './walk-look.js?v=9';
-import {weather} from './weather.js?v=16';
+import {weather} from './weather.js?v=17';
 import {createScope} from './spyglass.js?v=11';
 import {renderKeepsake} from './keepsake-audio.js';
 const $=id=>document.getElementById(id),{sin,cos,PI,hypot,abs,min,max}=Math;
@@ -42,7 +42,7 @@ function compass(){
 }
 function note(s){$('message').textContent=s;$('message').style.opacity=1;clearTimeout(notice);notice=setTimeout(()=>$('message').style.opacity=0,3000)}
 function prompt(){
-  $('observe').hidden=!top;
+  if($('observe').hidden===top)$('observe').hidden=!top;
   hud.classList.toggle('on-tower',top);
  const [name,en]=area();
  if($('place').textContent!==name){$('place').textContent=name;$('english').textContent=en}
@@ -251,8 +251,8 @@ function travel(path){
 function interact(){
  if(!active||view||leaving)return;
  switch(active.id){
-  case 'home':return travel('./cabin.html?v=16');
-  case 'sea':return travel('./bay.html?v=16');
+  case 'home':return travel('./cabin.html?v=17');
+  case 'sea':return travel('./bay.html?v=17');
   case 'top':top=true;player.x=15;player.z=-8.22;player.y=15.26;player.a=-2.43;player.p=-.29;dirty=true;return prompt();
   case 'down':return go(landmarks[2]);
   default:story(active)
@@ -291,7 +291,7 @@ const look=createWalkLook(world,{
  mode:()=>renderer&&!view&&!scope.active&&!leaving?'walk':null,
  turn(heading,tilt){
   player.a+=heading;player.p=limitPitch(player.p+tilt);
-  dirty=true;$('swipe').hidden=true
+  dirty=true;if(!$('swipe').hidden)$('swipe').hidden=true
  },
  tap(e){
   if(hud.classList.contains('off'))hud.classList.remove('off');
@@ -323,7 +323,7 @@ function frame(now){
  requestAnimationFrame(frame);
  if(document.querySelector('#desk[open],.photo-room[open]')){last=now;return}
  if(document.hidden||leaving||view||scope.active){last=now;return}
- if(phone&&now-last<31)return;
+ if(phone&&!dirty&&now-last<31)return;
  if(now-last<(dirty||keys.size||joy.x||joy.y?0:30))return;
  const dt=min(phone ? .085 : .26,(now-last)/1000);last=now;t+=dt;
  look.update(dt);

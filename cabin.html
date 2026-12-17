@@ -375,6 +375,7 @@ const cutaway={entry:[]};
 let walking=false,roomWalk=null;
 let exitDoor=null,exitFrame=null,atDoor=0;
 let orbit=false,azimuth=.47,elevation=.32;
+let turningUntil=0;
 const roomLook=createWalkLook(canvas,{
  slider:document.getElementById('roomSens'),
  mode(){
@@ -383,7 +384,7 @@ const roomLook=createWalkLook(canvas,{
   if(giftView.camera)return 'gift';
   return walking?'walk':orbit?'orbit':'tap';
  },
- turn:(heading,tilt)=>roomWalk.look(heading,tilt),
+ turn:(heading,tilt)=>{turningUntil=performance.now()+100;roomWalk.look(heading,tilt)},
  tap:interactAt,
  otherDrag(mode,dx,dy){
   if(mode==='gift'){giftView.rotate(dx,dy);return;}
@@ -1206,7 +1207,7 @@ function suggestAction(t){
 }
 function animate(){
  requestAnimationFrame(animate);const t=clock.getElapsedTime();
- if(window.isleLite&&lastFrame&&t-lastFrame<(pictureGallery.opened ? .15 : .031))return;
+ if(window.isleLite&&lastFrame&&t-lastFrame<(pictureGallery.opened ? .15 : performance.now()<turningUntil ? .014 : .031))return;
  const elapsed=lastFrame?t-lastFrame:0;lastFrame=t;
  const dt=Math.min(elapsed,.05);
  if(leaving){

@@ -1,6 +1,6 @@
 import {build} from './world.js?v=16';
 import {berth} from './cutter.js?v=10';
-import {weather} from './weather.js?v=16';
+import {weather} from './weather.js?v=17';
 import {createRenderer,lens} from './renderer.js?v=15';
 import {createScope} from './spyglass.js?v=11';
 import {stampHorizon,shoreMask} from './islets.js?v=11';

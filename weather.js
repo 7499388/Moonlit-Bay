@@ -33,6 +33,7 @@ export function weather(back,front,lights,reflections){
    if(ground(X,Z)>.03+Y)return true
   }return false
  }
+ const colors=["2,10,33","110,201,244"].map(c=>Array.from({length:33},(_,i)=>"rgba("+c+","+i/32+")"));
  function staticSky(L,W,H,underway){
   if(w!==W||h!==H){back.width=front.width=w=W;back.height=front.height=h=H}
   const {cx,cy,f,u,v}=L,a=Math.atan2(L.s,L.c),k=sky.period/tau;
@@ -60,17 +61,25 @@ export function weather(back,front,lights,reflections){
    if(!underway)for(const [A,B,C,D] of ripples){if(hor+B*f*1.22>h)continue;
     let x=A*w,y=hor+B*f*1.22,s=(.024+B)*f*.057*(.1+C);
     const light=exp(-(((x-moon)/(.041*f+.16*B*f))**2));
-    g.fillStyle=D<.56?'rgba(2,10,33,'+(.18+C*.26)+')':'rgba(110,201,244,'+(.12*D+.18*C+light*.39)+')';
+    g.fillStyle=mobile?colors[+(D>=.56)][Math.round(32*(D<.56?.18+C*.26:.12*D+.18*C+light*.39))]:D<.56?'rgba(2,10,33,'+(.18+C*.26)+')':'rgba(110,201,244,'+(.12*D+.18*C+light*.39)+')';
     g.fillRect(x,y,s,.49+B*1.46)
    }
   }
   updateLamps(L,underway)
  }
+ const hidden=new Map();let eye;
+ function blocked(x,y,z,L){
+  if(!mobile||reflections)return occluded(x,y,z,L);
+  if(!eye||eye.x!==L.x||eye.y!==L.y||eye.z!==L.z){hidden.clear();eye=L}
+  const id=x+","+y+","+z;
+  if(!hidden.has(id))hidden.set(id,occluded(x,y,z,L));
+  return hidden.get(id)
+ }
  function updateLamps(L,underway){
   const f=L.f;lamps=[];
   for(let [x,y,z,s,o] of lights){
    const [X,Y,q]=L.point(x,y,z);
-   if(q<.25||X<-.12*w||X>1.12*w||Y<-.14*h||Y>1.14*h||underway&&q>48||occluded(x,y,z,L))continue;
+   if(q<.25||X<-.12*w||X>1.12*w||Y<-.14*h||Y>1.14*h||underway&&q>48||blocked(x,y,z,L))continue;
    lamps.push([X,Y,max(3,f*s/q*.84),o])
   }
  }
@@ -92,7 +101,7 @@ export function weather(back,front,lights,reflections){
    const grad=g.createLinearGradient(tx,ty,tx+lv+.01,ty);
    grad.addColorStop(0,'rgba(255,212,145,.34)');grad.addColorStop(.3,'rgba(255,221,174,.13)');grad.addColorStop(1,'rgba(255,232,199,0)');
    g.fillStyle=grad;g.beginPath();g.moveTo(tx,ty-1);g.lineTo(tx+lv,ty-.116*length);g.lineTo(tx+lv,ty+.083*length);g.lineTo(tx,ty+2);g.fill();
-   if(!occluded(15,15.13,-10,L)){
+   if(!blocked(15,15.13,-10,L)){
     let radius=f*4.6/td;
     halo(fx,tx,ty,radius,gold,.84+.15*dir);
     halo(fx,tx,ty,radius*1.7,'255,216,159',.38,.027*radius+.84);
