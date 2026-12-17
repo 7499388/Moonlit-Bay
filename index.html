@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 
 <script>if(location.hash.startsWith('#s=')) location.replace('./bay.html'+location.hash)</script>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+
 <script type="module" src="./offline-setup.js?v=14"></script><style>#snow{mix-blend-mode:screen;background:transparent;forced-color-adjust:none}.shortcuts{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 74px);left:max(14px,env(safe-area-inset-left));display:flex;gap:7px}.shortcuts a{font:14px system-ui;color:#ffe6ba;text-decoration:none;gap:6px;border:1px solid #d9c59880;border-radius:24px;min-height:40px;padding:0 12px;background:#0a1e35e8}.shortcuts a:hover{background:#24425a}.shortcuts svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.5}@media(max-width:365px){.shortcuts a{font-size:13px;padding:0 9px}.shortcuts svg{display:none}}</style><script>window.isleLite=matchMedia("(pointer: coarse)").matches||navigator.maxTouchPoints>0||/MicroMessenger/i.test(navigator.userAgent);if(isleLite)document.documentElement.classList.add("lite16")</script><style>html.lite16 *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style></head>
 <body>
 <main id="game">
@@ -36,12 +36,12 @@
  </div>
  <div id="curtain"></div>
  <div id="loading"><div>月光岛</div><small>MOONLIT ISLE</small><p>正在点亮海岸的灯火…</p></div>
-</main><div class="shortcuts"><a id="writeNow" href="./bay.html?write=1"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>写星光信</a><a id="photosNow" href="./cabin.html?album=1&v=17"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 6 7"/></svg>上传照片</a></div>
+</main><div class="shortcuts"><a id="writeNow" href="./bay.html?write=1"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>写星光信</a><a id="photosNow" href="./cabin.html?album=1&v=18"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 6 7"/></svg>上传照片</a></div>
 <dialog id="chart">
  <div class="title"><h2>海岛地图</h2><button data-close aria-label="关闭地图">×</button></div>
  <div id="atlas"><canvas width="1000" height="940"></canvas></div>
  <p class="instruction">金色标记是你的位置，选择地名即可前往。</p>
- <div class="links"><button id="journal">拾到的故事 <b id="count">0 / 3</b></button><a href="./bay.html?v=17">去月光湾航行</a></div>
+ <div class="links"><button id="journal">拾到的故事 <b id="count">0 / 3</b></button><a href="./bay.html?v=18">去月光湾航行</a></div>
 </dialog>
 <dialog id="options">
  <div class="title"><h2>漫游设置</h2><button data-close aria-label="关闭设置">×</button></div>
@@ -71,7 +71,7 @@ if(originView==='pier'||originView==='cabin'){
 }
 </script>
 <noscript>请在浏览器中启用 JavaScript 以探索月光岛。</noscript>
-<script type="module" src="./explore.js?v=17"></script>
+<script type="module" src="./mb18-island.js?v=18"></script>
 <!--desk-begin-->
 <style>
 .photo-room{width:min(37rem,calc(100vw - 1.8rem));max-height:calc(100dvh - 2rem);
@@ -117,82 +117,7 @@ if(originView==='pier'||originView==='cabin'){
 <div class="row"><small id="lengthNote"></small><button class="gold">预览信件</button></div></form>
 <section id="readCard" hidden><article></article><div class="row"><button id="editCard">继续修改</button><button class="gold" id="saveCard">保存为文本</button></div>
 <p>可以离线生成链接，朋友首次打开需要联网。拿到链接的人都能读信。</p><button id="sendCard">复制星光信链接</button><input id="cardURL" aria-label="书信链接" readonly hidden></section></dialog>
-<script>
-(()=>{
-const services = 'https://winter-storybook-photo-share.smart-mochi-9602.chatgpt.site/v1/shares';
-const supported = new Set(['image/png','image/jpeg','image/webp']);
-const slots = ['wall','tree'];
-const tokenPattern = /^[a-f0-9]{48}$/;
-const shareLimit = 24 * 1024 * 1024;
-const extension = {'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
-
-function disk() {
-  let opening;
-  function open() {
-    if (opening) return opening;
-    opening = new Promise((resolve,reject)=>{
-      const request=indexedDB.open('winter-room-photos',1);
-      request.onupgradeneeded=()=>request.result.createObjectStore('room');
-      request.onsuccess=()=>resolve(request.result);
-      request.onerror=()=>reject(request.error);
-    });
-    return opening;
-  }
-  return async (mode,action)=>{
-    const db=await open();
-    return new Promise((resolve,reject)=>{
-      const tx=db.transaction('room',mode);
-      const request=action(tx.objectStore('room'));
-      tx.oncomplete=()=>resolve(request.result);
-      tx.onabort=tx.onerror=()=>reject(tx.error||request.error);
-    });
-  };
-}
-
-function imageInfo(blob) {
-  const url=URL.createObjectURL(blob);
-  return new Promise((resolve,reject)=>{
-    const img=new Image();
-    img.onload=()=>{URL.revokeObjectURL(url);resolve({width:img.naturalWidth,height:img.naturalHeight});};
-    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('图片无法打开'));};
-    img.src=url;
-  });
-}
-
-function packPhotos(entries) {
-  const rows=[], payload=[];
-  for(const [slot,photo] of entries){
-    rows.push({slot,type:photo.blob.type,size:photo.blob.size,alsoTree:photo.alsoTree===true});
-    payload.push(photo.blob);
-  }
-  const manifest=new TextEncoder().encode(JSON.stringify(rows));
-  const header=new ArrayBuffer(4);
-  new DataView(header).setUint32(0,manifest.length);
-  return new Blob([header,manifest,...payload],{type:'application/octet-stream'});
-}
-
-async function unpackPhotos(packet) {
-  const len=new DataView(await packet.slice(0,4).arrayBuffer()).getUint32(0);
-  if(len>65536||len+4>=packet.size||packet.size>shareLimit)throw Error('相册数据不完整');
-  const rows=JSON.parse(await packet.slice(4,4+len).text());
-  if(!Array.isArray(rows)||!rows.length||rows.length>512)throw Error('相册数据无效');
-  const result=new Map();
-  let cursor=4+len;
-  for(const {slot,type,size,alsoTree} of rows){
-    if((!slots.includes(slot)&&!/^album-[0-9]{1,3}$/.test(slot))||result.has(slot)||!supported.has(type)||!Number.isInteger(size)||size<=0||cursor+size>packet.size)throw Error('相册数据无效');
-    const blob=packet.slice(cursor,cursor+size,type);
-    result.set(slot,{blob,name:'照片 '+(result.size+1)+'.'+extension[type],alsoTree:slot==='wall'&&alsoTree===true});
-    cursor+=size;
-  }
-  if(cursor!==packet.size)throw Error('相册数据不完整');
-  return result;
-}
-
-function createPhotoRoom() {
-  const dialog=document.createElement('dialog');
-  dialog.className='photo-room';
-  dialog.setAttribute('aria-labelledby','photoRoomTitle');
-  dialog.innerHTML=`
+<script>(()=>{const J="https://winter-storybook-photo-share.smart-mochi-9602.chatgpt.site/v1/shares",_=new Set(["image/png","image/jpeg","image/webp"]),C=["wall","tree"],V=/^[a-f0-9]{48}$/,Q=24*1024*1024,re={"image/png":"png","image/jpeg":"jpg","image/webp":"webp"};function ie(){let a;function e(){return a||(a=new Promise((h,f)=>{const n=indexedDB.open("winter-room-photos",1);n.onupgradeneeded=()=>n.result.createObjectStore("room"),n.onsuccess=()=>h(n.result),n.onerror=()=>f(n.error)}),a)}return async(h,f)=>{const n=await e();return new Promise((i,u)=>{const d=n.transaction("room",h),w=f(d.objectStore("room"));d.oncomplete=()=>i(w.result),d.onabort=d.onerror=()=>u(d.error||w.error)})}}function se(a){const e=URL.createObjectURL(a);return new Promise((h,f)=>{const n=new Image;n.onload=()=>{URL.revokeObjectURL(e),h({width:n.naturalWidth,height:n.naturalHeight})},n.onerror=()=>{URL.revokeObjectURL(e),f(new Error("图片无法打开"))},n.src=e})}function ce(a){const e=[],h=[];for(const[i,u]of a)e.push({slot:i,type:u.blob.type,size:u.blob.size,alsoTree:u.alsoTree===!0}),h.push(u.blob);const f=new TextEncoder().encode(JSON.stringify(e)),n=new ArrayBuffer(4);return new DataView(n).setUint32(0,f.length),new Blob([n,f,...h],{type:"application/octet-stream"})}async function le(a){const e=new DataView(await a.slice(0,4).arrayBuffer()).getUint32(0);if(e>65536||e+4>=a.size||a.size>Q)throw Error("相册数据不完整");const h=JSON.parse(await a.slice(4,4+e).text());if(!Array.isArray(h)||!h.length||h.length>512)throw Error("相册数据无效");const f=new Map;let n=4+e;for(const{slot:i,type:u,size:d,alsoTree:w}of h){if(!C.includes(i)&&!/^album-[0-9]{1,3}$/.test(i)||f.has(i)||!_.has(u)||!Number.isInteger(d)||d<=0||n+d>a.size)throw Error("相册数据无效");const A=a.slice(n,n+d,u);f.set(i,{blob:A,name:"照片 "+(f.size+1)+"."+re[u],alsoTree:i==="wall"&&w===!0}),n+=d}if(n!==a.size)throw Error("相册数据不完整");return f}function de(){const a=document.createElement("dialog");a.className="photo-room",a.setAttribute("aria-labelledby","photoRoomTitle"),a.innerHTML=`
     <div class="photo-head"><h2 id="photoRoomTitle">我的相册</h2><form method="dialog"><button>关闭</button></form></div>
     <section data-gallery>
       <p data-privacy></p>
@@ -205,233 +130,10 @@ function createPhotoRoom() {
       <p role="status" data-status></p>
     </section>
     <section data-view hidden><div class="photo-actions"><button data-return>返回相册</button><a data-download download>下载原图</a></div><img class="photo-original" alt="照片原图"><p data-size></p>
-    <div class="photo-actions"><button data-earlier>上一张</button><button data-later>下一张</button></div></section>`;
-  document.body.append(dialog);
-  const $=selector=>dialog.querySelector(selector),storage=disk(),listeners=new Set(),selected=new Set();
-  let photos=new Map(), mounts={}, remoteId=null,lastShare=null,status='',fullURL=null,galleryURLs=[];
-  let loadTicket=0,shareBusy=false,loading=false,page=0,current=null;
-  const pageSize=6;
-  function mounted(){
-    return new Map(slots.filter(s=>photos.has(mounts[s])).map(s=>[s,photos.get(mounts[s])]));
-  }
-  function notify(){const placed=mounted();for(const fn of listeners)fn(placed);draw();}
-  function message(value){status=value;$('[data-status]').textContent=value;}
-  function clearOriginal(){
-    if(fullURL)URL.revokeObjectURL(fullURL);
-    fullURL=null;current=null;$('.photo-original').removeAttribute('src');
-    $('[data-gallery]').hidden=false;$('[data-view]').hidden=true;
-  }
-  function original(id){
-    const photo=photos.get(id);if(!photo)return;
-    clearOriginal();current=id;
-    const ids=[...photos.keys()],i=ids.indexOf(id);
-    fullURL=URL.createObjectURL(photo.blob);$('.photo-original').src=fullURL;
-    const a=$('[data-download]');a.href=fullURL;a.download=photo.name;
-    $('[data-size]').textContent=(i+1)+' / '+ids.length+' · '+photo.name;
-    $('[data-earlier]').disabled=i===0;$('[data-later]').disabled=i===ids.length-1;
-    $('[data-gallery]').hidden=true;$('[data-view]').hidden=false;
-  }
-  function open(slot){if(!dialog.open)dialog.showModal();clearOriginal();draw();if(mounts[slot])original(mounts[slot]);}
-  function action(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b;}
-  function updateShare(){
-    $('[data-share]').disabled=!!remoteId||loading||shareBusy||!selected.size;
-    $('[data-share]').textContent='分享勾选的照片（'+selected.size+'）';
-  }
-  function draw(){
-    for(const url of galleryURLs)URL.revokeObjectURL(url);galleryURLs=[];
-    const target=$('.photo-slots');target.replaceChildren();
-    if(!dialog.open)return;
-    const count=Math.max(1,Math.ceil(photos.size/pageSize));page=Math.min(page,count-1);
-    const busy=loading||shareBusy;
-    for(const [id,photo] of [...photos].slice(page*pageSize,(page+1)*pageSize)){
-      const card=document.createElement('section'),img=document.createElement('img');
-      const url=URL.createObjectURL(photo.blob);galleryURLs.push(url);img.src=url;img.alt=photo.name;img.loading='lazy';
-      const preview=action('',()=>original(id));preview.className='photo-thumb';preview.append(img);card.append(preview);
-      if(!remoteId){
-        const controls=document.createElement('div');controls.className='photo-actions';
-        for(const slot of slots){
-          const active=mounts[slot]===id;
-          const b=action(slot==='wall'?(active?'取下墙照':'挂墙'):(active?'取下树照':'挂树'),async()=>{
-            if(active)delete mounts[slot];else mounts[slot]=id;
-            const snapshot={...mounts};notify();try{await storage('readwrite',s=>s.put(snapshot,'mounts'));}catch{message('摆放仅在当前页面生效。');}
-          });b.disabled=busy;b.setAttribute('aria-pressed',String(active));controls.append(b);
-        }
-        const remove=action('移除',async()=>{
-          if(!confirm('从本机相册移除这张照片？'))return;
-          try{await storage('readwrite',s=>s.delete(id));}catch{message('移除失败，请重试。');return;}
-          photos.delete(id);selected.delete(id);notify();
-        });remove.disabled=busy;controls.append(remove);card.append(controls);
-        const label=document.createElement('label'),check=document.createElement('input');
-        check.type='checkbox';check.checked=selected.has(id);check.disabled=busy;
-        check.onchange=()=>{if(check.checked)selected.add(id);else selected.delete(id);$('[data-consent]').hidden=true;updateShare();};
-        if(navigator.onLine){label.append(check,' 加入此次分享');card.append(label)}
-      }
-      target.append(card);
-    }
-    if(!photos.size&&!loading)target.textContent=remoteId?'此相册暂无可查看的照片。':'相册是空的，可以一次选多张照片。';
-    $('#photoRoomTitle').textContent=remoteId?'分享给你的相册':'我的相册';
-    $('[data-privacy]').textContent=remoteId?'点照片可看原图。':'照片保存在本机。挂墙、挂树可离线使用，生成分享链接需要联网。';
-    $('[data-pages]').hidden=!photos.size;$('[data-page]').textContent=(page+1)+' / '+count+' 页 · '+photos.size+' 张';
-    $('[data-prev]').disabled=!page;$('[data-next]').disabled=page+1>=count;
-    $('[data-import]').hidden=!!remoteId;$('[data-import] input').disabled=busy;
-    $('[data-import] input').title=busy?'正在加载相册':'从本机选择照片';
-    $('[data-back]').hidden=!remoteId;$('[data-share]').hidden=!!remoteId||!navigator.onLine;updateShare();
-    $('[data-link]').hidden=!lastShare||!!remoteId;$('[data-link] input').value=lastShare?.url??'';
-    $('[data-status]').textContent=status;
-  }
-  $('[data-prev]').onclick=()=>{page--;draw();};$('[data-next]').onclick=()=>{page++;draw();};
-  for(const [sel,delta] of [['[data-earlier]',-1],['[data-later]',1]])$(sel).onclick=()=>{
-    const ids=[...photos.keys()];original(ids[ids.indexOf(current)+delta]);
-  };
-  $('[data-import] input').onchange=async event=>{
-    const files=Array.from(event.target.files);event.target.value='';if(!files.length||remoteId)return;
-    if(loading){message('正在读取本机相册，稍后自动添加…');await initialLoad}
-    if(remoteId||loading){message('正在处理照片，请稍后再选。');return}
-    const ticket=loadTicket;loading=true;draw();let added=0;
-    for(let file of files){
-      if(ticket!==loadTicket)break;
-      try{
-        if(!supported.has(file.type)){
-          if(!/^image\/(heic|heif|avif)$/i.test(file.type)&&!/\.(heic|heif|avif)$/i.test(file.name))continue;
-          const img=new Image(),src=URL.createObjectURL(file);try{img.src=src;await img.decode();const c=document.createElement('canvas'),r=Math.min(1,3200/Math.max(img.width,img.height));c.width=Math.round(r*img.width);c.height=Math.round(r*img.height);c.getContext('2d').drawImage(img,0,0,c.width,c.height);const jpeg=await new Promise(done=>c.toBlob(done,'image/jpeg',.94));c.width=c.height=1;if(!jpeg)continue;file=new File([jpeg],file.name+'.jpg',{type:'image/jpeg'})}finally{URL.revokeObjectURL(src)}
-        }
-        const dimensions=await imageInfo(file);if(ticket!==loadTicket)break;
-        const photo={blob:file,name:file.name,...dimensions};const stored={bytes:await file.arrayBuffer(),type:file.type,name:file.name,...dimensions};
-        const id='pic:'+Date.now().toString(36)+':'+(crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));
-        await storage('readwrite',s=>s.put(stored,id));if(ticket!==loadTicket)break;photos.set(id,photo);added++;
-      }catch{/* Other files in the batch can still be imported. */}
-    }
-    if(ticket===loadTicket){loading=false;if(added)page=Math.floor((photos.size-1)/pageSize);
-      message('已保存 '+added+' 张照片。'+(files.length>added?'有 '+(files.length-added)+' 张未导入，请检查本机空间和图片格式（JPG、PNG、WebP）。':''));draw();}
-  };
-  async function load(){
-    const ticket=++loadTicket;
-    loading=true;clearOriginal();selected.clear();photos=new Map();mounts={};page=0;lastShare=null;message('');
-    const params=new URLSearchParams(location.hash.slice(1));
-    remoteId=params.has('photos')?(params.get('photos')||'invalid'):null;
-    $('[data-consent]').hidden=true;notify();
-    try{
-      if(remoteId){
-        if(!tokenPattern.test(remoteId))throw Error('分享链接无效');
-        const response=await fetch(services+'/'+remoteId,{credentials:'omit'});
-        if(!response.ok)throw Error('分享链接已失效或暂时无法读取。');
-        const shared=await unpackPhotos(await response.blob());
-        if(ticket!==loadTicket)return;
-        photos=shared;for(const s of slots)if(shared.has(s))mounts[s]=s;
-        if(shared.get('wall')?.alsoTree)mounts.tree='wall';
-      }else{
-        const keys=await storage('readonly',s=>s.getAllKeys());
-        const ids=keys.filter(k=>slots.includes(k)||String(k).startsWith('pic:'));
-        const [items,saved,link]=await Promise.all([Promise.all(ids.map(k=>storage('readonly',s=>s.get(k)))),storage('readonly',s=>s.get('mounts')),storage('readonly',s=>s.get('lastShare'))]);
-        if(ticket!==loadTicket)return;
-        for(const item of items)if(item?.bytes){item.blob=new Blob([item.bytes],{type:item.type});delete item.bytes} photos=new Map(ids.map((k,i)=>[k,items[i]]).filter(([,v])=>v?.blob));mounts=saved??Object.fromEntries(slots.map(s=>[s,s]));
-        lastShare=link?.expiry>Date.now()?link:null;
-      }
-    }catch(e){if(ticket===loadTicket)message(e.message||'相册暂时无法读取。');}
-    if(ticket===loadTicket){loading=false;notify();}
-  }
-  function chosen(){
-    const entries=new Map();
-    for(const [id,p] of photos){
-      if(!selected.has(id))continue;
-      const wall=mounts.wall===id,tree=mounts.tree===id;
-      entries.set(wall?'wall':tree?'tree':'album-'+entries.size,{...p,alsoTree:wall&&tree});
-    }
-    return entries;
-  }
-  async function share() {
-    if(shareBusy||remoteId||!selected.size||loading)return;
-    const ticket=loadTicket;
-    if(selected.size>512){message("每个链接最多可选 512 张。");return;}
-    const packet=packPhotos(chosen());
-    if(packet.size>shareLimit){message('所选照片原文件合计最多可分享 24 MB。本机的原图仍可查看。');return;}
-    shareBusy=true;draw();
-    $('[data-confirm]').disabled=true;
-    $('[data-cancel]').disabled=true;
-    message('正在上传原文件…');
-    try{
-      const response=await fetch(services,{method:'POST',body:packet,credentials:'omit'});
-      if(!response.ok)throw new Error(response.status===429?'创建链接过于频繁，请稍后再试。':'暂时无法生成分享链接。');
-      const {id,revoke,expiry}=await response.json();
-      if(!tokenPattern.test(id)||!tokenPattern.test(revoke))throw new Error('分享服务未返回有效链接。');
-      if(ticket!==loadTicket)return;
-      const url=new URL(location.href);
-      url.hash=new URLSearchParams({photos:id});
-      lastShare={id,revoke,expiry,url:url.href};
-      await storage('readwrite',store=>store.put(lastShare,'lastShare')).catch(()=>{});
-      $('[data-consent]').hidden=true;
-      message('分享链接已生成，可以复制给对方。');
-    }catch(error){message(error.message||'暂时无法生成分享链接。');}
-    finally{
-      shareBusy=false;
-      $('[data-confirm]').disabled=false;
-      $('[data-cancel]').disabled=false;
-      draw();
-    }
-  }
+    <div class="photo-actions"><button data-earlier>上一张</button><button data-later>下一张</button></div></section>`,document.body.append(a);const e=t=>a.querySelector(t),h=ie(),f=new Set,n=new Set;let i=new Map,u={},d=null,w=null,A="",z=null,G=[],g=0,O=!1,x=!1,v=0,H=null;const B=6;function ne(){return new Map(C.filter(t=>i.has(u[t])).map(t=>[t,i.get(u[t])]))}function D(){const t=ne();for(const s of f)s(t);E()}function m(t){A=t,e("[data-status]").textContent=t}function M(){z&&URL.revokeObjectURL(z),z=null,H=null,e(".photo-original").removeAttribute("src"),e("[data-gallery]").hidden=!1,e("[data-view]").hidden=!0}function W(t){const s=i.get(t);if(!s)return;M(),H=t;const o=[...i.keys()],r=o.indexOf(t);z=URL.createObjectURL(s.blob),e(".photo-original").src=z;const c=e("[data-download]");c.href=z,c.download=s.name,e("[data-size]").textContent=r+1+" / "+o.length+" · "+s.name,e("[data-earlier]").disabled=r===0,e("[data-later]").disabled=r===o.length-1,e("[data-gallery]").hidden=!0,e("[data-view]").hidden=!1}function ue(t){a.open||a.showModal(),M(),E(),u[t]&&W(u[t])}function K(t,s){const o=document.createElement("button");return o.textContent=t,o.onclick=s,o}function oe(){e("[data-share]").disabled=!!d||x||O||!n.size,e("[data-share]").textContent="分享勾选的照片（"+n.size+"）"}function E(){for(const r of G)URL.revokeObjectURL(r);G=[];const t=e(".photo-slots");if(t.replaceChildren(),!a.open)return;const s=Math.max(1,Math.ceil(i.size/B));v=Math.min(v,s-1);const o=x||O;for(const[r,c]of[...i].slice(v*B,(v+1)*B)){const k=document.createElement("section"),y=document.createElement("img"),l=URL.createObjectURL(c.blob);G.push(l),y.src=l,y.alt=c.name,y.loading="lazy";const R=K("",()=>W(r));if(R.className="photo-thumb",R.append(y),k.append(R),!d){const b=document.createElement("div");b.className="photo-actions";for(const S of C){const j=u[S]===r,X=K(S==="wall"?j?"取下墙照":"挂墙":j?"取下树照":"挂树",async()=>{j?delete u[S]:u[S]=r;const me={...u};D();try{await h("readwrite",we=>we.put(me,"mounts"))}catch{m("摆放仅在当前页面生效。")}});X.disabled=o,X.setAttribute("aria-pressed",String(j)),b.append(X)}const T=K("移除",async()=>{if(confirm("从本机相册移除这张照片？")){try{await h("readwrite",S=>S.delete(r))}catch{m("移除失败，请重试。");return}i.delete(r),n.delete(r),D()}});T.disabled=o,b.append(T),k.append(b);const L=document.createElement("label"),U=document.createElement("input");U.type="checkbox",U.checked=n.has(r),U.disabled=o,U.onchange=()=>{U.checked?n.add(r):n.delete(r),e("[data-consent]").hidden=!0,oe()},navigator.onLine&&(L.append(U," 加入此次分享"),k.append(L))}t.append(k)}!i.size&&!x&&(t.textContent=d?"此相册暂无可查看的照片。":"相册是空的，可以一次选多张照片。"),e("#photoRoomTitle").textContent=d?"分享给你的相册":"我的相册",e("[data-privacy]").textContent=d?"点照片可看原图。":"照片保存在本机。挂墙、挂树可离线使用，生成分享链接需要联网。",e("[data-pages]").hidden=!i.size,e("[data-page]").textContent=v+1+" / "+s+" 页 · "+i.size+" 张",e("[data-prev]").disabled=!v,e("[data-next]").disabled=v+1>=s,e("[data-import]").hidden=!!d,e("[data-import] input").disabled=o,e("[data-import] input").title=o?"正在加载相册":"从本机选择照片",e("[data-back]").hidden=!d,e("[data-share]").hidden=!!d||!navigator.onLine,oe(),e("[data-link]").hidden=!w||!!d,e("[data-link] input").value=w?.url??"",e("[data-status]").textContent=A}e("[data-prev]").onclick=()=>{v--,E()},e("[data-next]").onclick=()=>{v++,E()};for(const[t,s]of[["[data-earlier]",-1],["[data-later]",1]])e(t).onclick=()=>{const o=[...i.keys()];W(o[o.indexOf(H)+s])};e("[data-import] input").onchange=async t=>{const s=Array.from(t.target.files);if(t.target.value="",!s.length||d)return;if(x&&(m("正在读取本机相册，稍后自动添加…"),await fe),d||x){m("正在处理照片，请稍后再选。");return}const o=g;x=!0,E();let r=0;for(let c of s){if(o!==g)break;try{if(!_.has(c.type)){if(!/^image\/(heic|heif|avif)$/i.test(c.type)&&!/\.(heic|heif|avif)$/i.test(c.name))continue;const b=new Image,T=URL.createObjectURL(c);try{b.src=T,await b.decode();const L=document.createElement("canvas"),U=Math.min(1,3200/Math.max(b.width,b.height));L.width=Math.round(U*b.width),L.height=Math.round(U*b.height),L.getContext("2d").drawImage(b,0,0,L.width,L.height);const S=await new Promise(j=>L.toBlob(j,"image/jpeg",.94));if(L.width=L.height=1,!S)continue;c=new File([S],c.name+".jpg",{type:"image/jpeg"})}finally{URL.revokeObjectURL(T)}}const k=await se(c);if(o!==g)break;const y={blob:c,name:c.name,...k},l={bytes:await c.arrayBuffer(),type:c.type,name:c.name,...k},R="pic:"+Date.now().toString(36)+":"+(crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"));if(await h("readwrite",b=>b.put(l,R)),o!==g)break;i.set(R,y),r++}catch{}}o===g&&(x=!1,r&&(v=Math.floor((i.size-1)/B)),m("已保存 "+r+" 张照片。"+(s.length>r?"有 "+(s.length-r)+" 张未导入，请检查本机空间和图片格式（JPG、PNG、WebP）。":"")),E())};async function F(){const t=++g;x=!0,M(),n.clear(),i=new Map,u={},v=0,w=null,m("");const s=new URLSearchParams(location.hash.slice(1));d=s.has("photos")?s.get("photos")||"invalid":null,e("[data-consent]").hidden=!0,D();try{if(d){if(!V.test(d))throw Error("分享链接无效");const o=await fetch(J+"/"+d,{credentials:"omit"});if(!o.ok)throw Error("分享链接已失效或暂时无法读取。");const r=await le(await o.blob());if(t!==g)return;i=r;for(const c of C)r.has(c)&&(u[c]=c);r.get("wall")?.alsoTree&&(u.tree="wall")}else{const r=(await h("readonly",l=>l.getAllKeys())).filter(l=>C.includes(l)||String(l).startsWith("pic:")),[c,k,y]=await Promise.all([Promise.all(r.map(l=>h("readonly",R=>R.get(l)))),h("readonly",l=>l.get("mounts")),h("readonly",l=>l.get("lastShare"))]);if(t!==g)return;for(const l of c)l?.bytes&&(l.blob=new Blob([l.bytes],{type:l.type}),delete l.bytes);i=new Map(r.map((l,R)=>[l,c[R]]).filter(([,l])=>l?.blob)),u=k??Object.fromEntries(C.map(l=>[l,l])),w=y?.expiry>Date.now()?y:null}}catch(o){t===g&&m(o.message||"相册暂时无法读取。")}t===g&&(x=!1,D())}function he(){const t=new Map;for(const[s,o]of i){if(!n.has(s))continue;const r=u.wall===s,c=u.tree===s;t.set(r?"wall":c?"tree":"album-"+t.size,{...o,alsoTree:r&&c})}return t}async function pe(){if(O||d||!n.size||x)return;const t=g;if(n.size>512){m("每个链接最多可选 512 张。");return}const s=ce(he());if(s.size>Q){m("所选照片原文件合计最多可分享 24 MB。本机的原图仍可查看。");return}O=!0,E(),e("[data-confirm]").disabled=!0,e("[data-cancel]").disabled=!0,m("正在上传原文件…");try{const o=await fetch(J,{method:"POST",body:s,credentials:"omit"});if(!o.ok)throw new Error(o.status===429?"创建链接过于频繁，请稍后再试。":"暂时无法生成分享链接。");const{id:r,revoke:c,expiry:k}=await o.json();if(!V.test(r)||!V.test(c))throw new Error("分享服务未返回有效链接。");if(t!==g)return;const y=new URL(location.href);y.hash=new URLSearchParams({photos:r}),w={id:r,revoke:c,expiry:k,url:y.href},await h("readwrite",l=>l.put(w,"lastShare")).catch(()=>{}),e("[data-consent]").hidden=!0,m("分享链接已生成，可以复制给对方。")}catch(o){m(o.message||"暂时无法生成分享链接。")}finally{O=!1,e("[data-confirm]").disabled=!1,e("[data-cancel]").disabled=!1,E()}}e("[data-share]").addEventListener("click",()=>{e("[data-summary]").textContent="仅上传勾选的 "+n.size+" 张原图（含原文件元数据）。持链接可查看，有效期 30 天。",e("[data-consent]").hidden=!1}),e("[data-cancel]").addEventListener("click",()=>{e("[data-consent]").hidden=!0}),e("[data-confirm]").addEventListener("click",pe),e("[data-copy]").addEventListener("click",async()=>{const t=e("[data-link] input");t.focus(),t.select();try{await navigator.clipboard.writeText(t.value),m("分享链接已复制。")}catch{m("链接已选中，可以手动复制。")}}),e("[data-revoke]").addEventListener("click",async()=>{const t=w;if(t)try{const s=await fetch(J+"/"+t.id,{method:"DELETE",headers:{"X-Revoke-Key":t.revoke},credentials:"omit"});if(!s.ok&&s.status!==404)throw new Error;w===t&&(w=null,await h("readwrite",o=>o.delete("lastShare")).catch(()=>{}),m("这条分享链接已撤销。"),E())}catch{m("暂时无法撤销，请再试一次。")}}),e("[data-back]").addEventListener("click",()=>{history.replaceState(null,"",location.pathname+location.search),i=new Map,m(""),F()}),e("[data-return]").addEventListener("click",M),a.addEventListener("close",()=>{M(),E()}),window.addEventListener("hashchange",()=>{i=new Map,m(""),F()});const fe=F();return{open:ue,get opened(){return a.open},subscribe(t){return f.add(t),t(ne()),()=>f.delete(t)}}}const p=a=>document.getElementById(a),$=p("desk"),P=p("compose"),I=p("readCard"),Y="isle-letter-v1";let Z,q;const ee=["dear","sender","words"].map(p);function te(){return[p("shape").selectedIndex,...ee.map(a=>a.value)]}function N(a){p("kept").textContent=a}function ae(){p("lengthNote").textContent=p("words").value.length+" / 120"}try{const a=JSON.parse(localStorage.getItem(Y));a&&(p("shape").selectedIndex=a[0],ee.forEach((e,h)=>e.value=a[h+1]))}catch{}ae(),P.oninput=()=>{ae(),p("words").setCustomValidity("");try{localStorage.setItem(Y,JSON.stringify(te())),N("已保存本机草稿")}catch{N("无法保存草稿，请预览后保存为文本")}},p("writeNow").onclick=a=>{a.preventDefault(),$.showModal()},p("photosNow").onclick=a=>{a.preventDefault(),Z??=de(),Z.open()},p("sealClose").onclick=()=>$.close(),p("editCard").onclick=()=>{I.hidden=!0,P.hidden=!1,p("cardURL").hidden=!0},P.onsubmit=a=>{a.preventDefault();const e=te(),[h,f,n,i]=e;if(!i.trim()){p("words").setCustomValidity("请写下正文"),p("words").reportValidity();return}const u=new TextEncoder().encode(JSON.stringify(e));q=new URL("./bay.html",location.href).href+"#s="+btoa(String.fromCharCode(...u)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,""),I.querySelector("article").textContent="致 "+(f||"看见月亮的你")+`
 
-  $('[data-share]').addEventListener('click',()=>{$('[data-summary]').textContent='仅上传勾选的 '+selected.size+' 张原图（含原文件元数据）。持链接可查看，有效期 30 天。';$('[data-consent]').hidden=false;});
-  $('[data-cancel]').addEventListener('click',()=>{$('[data-consent]').hidden=true;});
-  $('[data-confirm]').addEventListener('click',share);
-  $('[data-copy]').addEventListener('click',async()=>{
-    const input=$('[data-link] input');
-    input.focus();input.select();
-    try{await navigator.clipboard.writeText(input.value);message('分享链接已复制。');}
-    catch{message('链接已选中，可以手动复制。');}
-  });
-  $('[data-revoke]').addEventListener('click',async()=>{
-    const link=lastShare;
-    if(!link)return;
-    try{
-      const response=await fetch(services+'/'+link.id,{
-        method:'DELETE',headers:{'X-Revoke-Key':link.revoke},credentials:'omit',
-      });
-      if(!response.ok&&response.status!==404)throw new Error();
-      if(lastShare===link){
-        lastShare=null;
-        await storage('readwrite',store=>store.delete('lastShare')).catch(()=>{});
-        message('这条分享链接已撤销。');draw();
-      }
-    }catch{message('暂时无法撤销，请再试一次。');}
-  });
-  $('[data-back]').addEventListener('click',()=>{
-    history.replaceState(null,'',location.pathname+location.search);
-    photos=new Map();message('');load();
-  });
-  $('[data-return]').addEventListener('click',clearOriginal);
-  dialog.addEventListener('close',()=>{clearOriginal();draw();});
-  window.addEventListener('hashchange',()=>{photos=new Map();message('');load();});
-  const initialLoad=load();
-  return {
-    open,
-    get opened(){return dialog.open;},
-    subscribe(callback){listeners.add(callback);callback(mounted());return ()=>listeners.delete(callback);},
-  };
-}
+`+i+`
 
-const el=id=>document.getElementById(id),desk=el('desk'),form=el('compose'),view=el('readCard'),key='isle-letter-v1';
-let album,link;
-const fields=['dear','sender','words'].map(el);
-function record(){return [el('shape').selectedIndex,...fields.map(f=>f.value)]}
-function note(t){el('kept').textContent=t}
-function count(){el('lengthNote').textContent=el('words').value.length+' / 120'}
-try{const old=JSON.parse(localStorage.getItem(key));if(old){el('shape').selectedIndex=old[0];fields.forEach((f,i)=>f.value=old[i+1])}}catch{}
-count();
-form.oninput=()=>{count();el('words').setCustomValidity('');try{localStorage.setItem(key,JSON.stringify(record()));note('已保存本机草稿')}catch{note('无法保存草稿，请预览后保存为文本')}};
-el('writeNow').onclick=e=>{e.preventDefault();desk.showModal()};
-el('photosNow').onclick=e=>{e.preventDefault();album??=createPhotoRoom();album.open()};
-el('sealClose').onclick=()=>desk.close();
-el('editCard').onclick=()=>{view.hidden=true;form.hidden=false;el('cardURL').hidden=true};
-form.onsubmit=e=>{
- e.preventDefault();const data=record(),[shape,to,from,words]=data;
- if(!words.trim()){el('words').setCustomValidity('请写下正文');el('words').reportValidity();return}
- const bytes=new TextEncoder().encode(JSON.stringify(data));
- link=new URL('./bay.html',location.href).href+'#s='+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
- view.querySelector('article').textContent='致 '+(to||'看见月亮的你')+'\n\n'+words+'\n\n—— '+(from||'月光岛');
- form.hidden=true;view.hidden=false;desk.scrollTop=0
-};
-el('saveCard').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([view.querySelector('article').textContent],{type:'text/plain;charset=utf-8'}));a.download='星光信.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
-el('sendCard').onclick=async()=>{try{await navigator.clipboard.writeText(link);note('已复制书信链接')}catch{const field=el('cardURL');field.value=link;field.hidden=false;field.select();note('长按下方链接即可复制')}};
-})();
+—— `+(n||"月光岛"),P.hidden=!0,I.hidden=!1,$.scrollTop=0},p("saveCard").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([I.querySelector("article").textContent],{type:"text/plain;charset=utf-8"})),a.download="星光信.txt",a.click(),setTimeout(()=>URL.revokeObjectURL(a.href),6e4)},p("sendCard").onclick=async()=>{try{await navigator.clipboard.writeText(q),N("已复制书信链接")}catch{const a=p("cardURL");a.value=q,a.hidden=!1,a.select(),N("长按下方链接即可复制")}}})();
 </script>
 <!--desk-end--></body></html>

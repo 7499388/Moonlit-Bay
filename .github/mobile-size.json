@@ -1,0 +1,28 @@
+{
+  "before": 3439708,
+  "oldCode": 2832012,
+  "after": 1036560,
+  "skinBytes": 360909,
+  "originalTotal": 15856288,
+  "total": 13814017,
+  "version": "04e0e7d1e51a246d21f6567a",
+  "files": [
+    "mb18-bay.js",
+    "mb18-cabin.js",
+    "mb18-island.js",
+    "mb18-shared-3ECSFUTO.js",
+    "mb18-shared-6JRSAXFV.js",
+    "mb18-shared-7FKLX25K.js",
+    "mb18-shared-DBWI2JME.js",
+    "mb18-shared-EJXHBAGX.js",
+    "mb18-shared-JN5EV2L7.js",
+    "mb18-shared-LYWYLBNB.js",
+    "mb18-shared-MPECQPME.js",
+    "mb18-shared-NKWWJ6NS.js",
+    "mb18-shared-O3D755KD.js",
+    "mb18-shared-OLXYFOJY.js",
+    "mb18-shared-PXNQA7N7.js",
+    "mb18-shared-UTTHLJY3.js",
+    "mb18-shared-WJAI4WSV.js"
+  ]
+}
