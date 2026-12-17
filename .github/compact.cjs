@@ -14,20 +14,20 @@ const oldCode=before-data[0].length-data[1].length;
 const entry={island:'explore.js',bay:'bay.entry.js',cabin:'cabin.entry.js'};
 const inline={};
 for(const p of pages){
- let html=read(src+p).replace(/<script type="importmap">.*?<\/script>/g,'').replaceAll('?v=17','?v=18').replaceAll('&v=17','&v=18');
+ let html=read(src+p).replace(/<script type="importmap">.*?<\/script>/g,'').replaceAll('?v=17','?v=19').replaceAll('&v=17','&v=19');
  html=html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g,(tag,attrs,body)=>{
-  if(attrs.includes('explore.js'))return '<script type="module" src="./mb18-island.js?v=18"></script>';
+  if(attrs.includes('explore.js'))return '<script type="module" src="./mb19-island.js?v=19"></script>';
   if(body.length<2000)return tag;
   if(p==='index.html')return '<script>'+es.transformSync(body,{minify:true,target:'safari15',charset:'utf8'}).code+'</script>';
   const name=p.split('.')[0];
   if(name==='cabin')body="import {prepareSkin} from './frog-skin.js';\n"+body.replace('readingAsset]);','readingAsset,prepareSkin()]);');
   inline[entry[name]]=body;
   write(entry[name],body);
-  return '<script type="module" src="./mb18-'+name+'.js?v=18"></script>';
+  return '<script type="module" src="./mb19-'+name+'.js?v=19"></script>';
  });write(p,html);
 }
 function compile(f,s){
- s=s.replaceAll('.html?v=17','.html?v=18').replace(/(\.js)\?v=[\w.-]+(?=['"])/g,'$1');
+ s=s.replaceAll('.html?v=17','.html?v=19').replace(/(\.js)\?v=[\w.-]+(?=['"])/g,'$1');
  if(f==='frog-skin.js'){
   s="import {readRoomBytes} from './room-asset.js';let skin;export async function prepareSkin(){skin=await readRoomBytes('./"+frog+"')}\n"+s;
   s=s.replace("bytes('"+data[0]+"')",'skin,0,'+arrays[0].length/2).replace("bytes('"+data[1]+"')",'skin,'+arrays[0].length);
@@ -35,10 +35,10 @@ function compile(f,s){
  // Keep angular projection in original coordinates. Reduce phone panorama surface area by 75%.
  if(f==='northern-sky.js')s=s.replace('w=6144,h=a.height=1584','w=6144,h=1584,scale=window.isleLite?.5:1').replace('a.period=w;a.width=w+128;', 'a.period=w*scale;a.width=(w+128)*scale;a.height=h*scale;').replace('const k=w/TAU,base=h-.042*k','g.scale(scale,scale);const k=w/TAU,base=h-.042*k').replace('drawImage(a,0,0,128,h,w,0,128,h)','drawImage(a,0,0,128*scale,h*scale,w,0,128,h)');
  if(f==='weather.js')s=s.replace('sky.height-896,sky.period,896','sky.height*688/1584,sky.period,sky.height*896/1584');
- return s;
+ return require("./quality.cjs")(f,s);
 }
 async function run(){
- const result=await es.build({entryPoints:entry,bundle:true,format:'esm',splitting:true,target:'safari15',minify:true,charset:'utf8',treeShaking:true,legalComments:'eof',outdir:'.',entryNames:'mb18-[name]',chunkNames:'mb18-shared-[hash]',metafile:true,alias:{three:path.resolve('vendor/three.module.js')},plugins:[{name:'mobile',setup(api){api.onLoad({filter:/\.js$/},a=>({contents:compile(path.basename(a.path),read(a.path)),loader:'js',resolveDir:path.dirname(a.path)}))}}]});
+ const result=await es.build({entryPoints:entry,bundle:true,format:'esm',splitting:true,target:'safari15',minify:true,charset:'utf8',treeShaking:true,legalComments:'eof',outdir:'.',entryNames:'mb19-[name]',chunkNames:'mb19-shared-[hash]',metafile:true,alias:{three:path.resolve('vendor/three.module.js')},plugins:[{name:'mobile',setup(api){api.onLoad({filter:/\.js$/},a=>({contents:compile(path.basename(a.path),read(a.path)),loader:'js',resolveDir:path.dirname(a.path)}))}}]});
  const out=Object.keys(result.metafile.outputs).sort();
  const files=b.files.filter(f=>!js(f)||f.startsWith('offline-')).concat(out,frog);
  const after=files.filter(js).reduce((a,f)=>a+bytes(f),0)+pages.reduce((a,f)=>a+scriptSize(read(f)),0);
