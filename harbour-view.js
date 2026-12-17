@@ -1,7 +1,7 @@
-import {build} from './world.js?v=10';
+import {build} from './world.js?v=16';
 import {berth} from './cutter.js?v=10';
-import {weather} from './weather.js?v=13';
-import {createRenderer,lens} from './renderer.js?v=10';
+import {weather} from './weather.js?v=16';
+import {createRenderer,lens} from './renderer.js?v=15';
 import {createScope} from './spyglass.js?v=11';
 import {stampHorizon,shoreMask} from './islets.js?v=11';
 const {min,max,sin,cos,PI,atan2,hypot}=Math;
@@ -93,8 +93,8 @@ export async function harbourView(){
   pose.x+=sin(t*.67)*.013*approach;pose.z+=cos(t*.51)*.019*approach;
   boat.update(pose);
   const eye=camera(v,boat,pose,W/H,calm),L=lens(eye,W,H);
-  const low=quality===1||!renderer.gpu;
-  const ratio=min(1,Math.sqrt((renderer.gpu?(low?385000:quality===2?1450000:940000):295000)/(W*H)));
+  const low=quality===1||(window.isleLite&&!quality)||!renderer.gpu;
+  const ratio=min(1,Math.sqrt((renderer.gpu?(low?(window.isleLite?174000:385000):quality===2?1450000:940000):295000)/(W*H)));
   const w=Math.round(W*ratio),h=Math.round(H*ratio),K=lens(eye,w,h);
   const nearing=v.walkAt==null?0:ease((t-v.walkAt-3.25)/1.2);
   sky(K,w,h,t,{calm,snow:u>.68||nearing>0,sailing:nearing<.96},true);

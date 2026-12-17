@@ -19,10 +19,10 @@ export function weather(back,front,lights,reflections){
   ctx.drawImage(sky,0,sky.height-896,sky.period,896,0,0,c.width,c.height);
   Object.assign(reflections,{w:c.width,h:c.height,d:ctx.getImageData(0,0,c.width,c.height).data})
  }
- const mobile=!reflections&&(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0);
+ const mobile=window.isleLite;
  const snow=Array.from({length:430},()=>[rand(),rand(),rand(),rand()]);
  const waves=Array.from({length:11500},()=>[rand(),rand()**2,rand(),rand()]);
- const ripples=mobile?waves.slice(0,1500):waves,flakes=mobile?snow.slice(0,190):snow;
+ const ripples=mobile?waves.slice(0,540):waves,flakes=mobile?snow.slice(0,100):snow;
  let w,h,lamps=[],waterline=0,moon=0;
  function occluded(x,y,z,L){
   const dx=x-L.x,dy=y-L.y,dz=z-L.z,len=hypot(dx,dz);
@@ -38,7 +38,7 @@ export function weather(back,front,lights,reflections){
   const {cx,cy,f,u,v}=L,a=Math.atan2(L.s,L.c),k=sky.period/tau;
   let hor=waterline=L.horizon;
   g.fillStyle='#03091f';g.fillRect(0,0,w,h);
-  const step=mobile?5:underway?3:w>1500?3:2;
+  const step=mobile?8:underway?3:w>1500?3:2;
   for(let x=0;x<w;x+=step){
    let sx=(x-cx)*v/f,t=atan(sx),scale=f/(max(.09,v*v)*cos(t)),delta=(a+t+PI+tau)%tau;
    const px=delta*k,b=scale/k;
@@ -64,7 +64,10 @@ export function weather(back,front,lights,reflections){
     g.fillRect(x,y,s,.49+B*1.46)
    }
   }
-  lamps=[];
+  updateLamps(L,underway)
+ }
+ function updateLamps(L,underway){
+  const f=L.f;lamps=[];
   for(let [x,y,z,s,o] of lights){
    const [X,Y,q]=L.point(x,y,z);
    if(q<.25||X<-.12*w||X>1.12*w||Y<-.14*h||Y>1.14*h||underway&&q>48||occluded(x,y,z,L))continue;
@@ -129,8 +132,12 @@ export function weather(back,front,lights,reflections){
  }
  // Cache the panorama and reflections between camera movements.
  const base=document.createElement('canvas'),bg=base.getContext('2d');
+ let prior;
  return (L,W,H,t,state,changed,onTower=false)=>{
-  if(changed){
+  if(changed&&mobile&&!reflections&&!onTower&&prior&&W===w&&H===h&&L.c===prior.c&&L.s===prior.s&&L.u===prior.u){
+   g.drawImage(base,0,0);L.moonX=moon;L.moonY=prior.moonY;L.moonR=prior.moonR;updateLamps(L,false)
+  }else if(changed){
+   prior=onTower?null:L;
    staticSky(L,W,H,state.sailing);
    if(onTower)drawFromTower(g,L);
    if(!state.sailing){if(base.width!==W||base.height!==H){base.width=W;base.height=H}bg.drawImage(back,0,0)}

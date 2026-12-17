@@ -1,8 +1,8 @@
 import {landmarks,actions,clues,walk,ground,height,trail,coast,lake,trees,trails,rng,clamp} from './terrain.js';
-import {build} from './world.js?v=10';
+import {build} from './world.js?v=16';
 import {createRenderer,lens} from './renderer.js?v=15';
 import {createWalkLook,islandKey,limitPitch} from './walk-look.js?v=9';
-import {weather} from './weather.js?v=15';
+import {weather} from './weather.js?v=16';
 import {createScope} from './spyglass.js?v=11';
 import {renderKeepsake} from './keepsake-audio.js';
 const $=id=>document.getElementById(id),{sin,cos,PI,hypot,abs,min,max}=Math;
@@ -251,8 +251,8 @@ function travel(path){
 function interact(){
  if(!active||view||leaving)return;
  switch(active.id){
-  case 'home':return travel('./cabin.html');
-  case 'sea':return travel('./bay.html');
+  case 'home':return travel('./cabin.html?v=16');
+  case 'sea':return travel('./bay.html?v=16');
   case 'top':top=true;player.x=15;player.z=-8.22;player.y=15.26;player.a=-2.43;player.p=-.29;dirty=true;return prompt();
   case 'down':return go(landmarks[2]);
   default:story(active)
@@ -311,9 +311,9 @@ pad.onpointermove=e=>{
  joy.x=x/d;joy.y=-y/d;pad.firstElementChild.style.transform='translate('+joy.x*32+'px,'+-joy.y*32+'px)'
 };
 pad.onlostpointercapture=e=>{if(stick===e.pointerId){stick=null;joy.x=joy.y=0;pad.firstElementChild.style.transform=''}};
-const phone=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
+const phone=window.isleLite;
 function size(){
- const cap=prefs.quality==='high'?2250000:prefs.quality==='low'?380000:phone?570000:renderer?.gpu?1650000:1090000;
+ const cap=prefs.quality==='high'?2250000:prefs.quality==='low'?(phone?150000:380000):phone?285000:renderer?.gpu?1650000:1090000;
  const ratio=min(phone&&prefs.quality!=="high"?1.3:1.8,devicePixelRatio||1,Math.sqrt(cap/(innerWidth*innerHeight)));
  w=Math.round(innerWidth*ratio);h=Math.round(innerHeight*ratio);dirty=true;compass()
 }
@@ -323,6 +323,7 @@ function frame(now){
  requestAnimationFrame(frame);
  if(document.querySelector('#desk[open],.photo-room[open]')){last=now;return}
  if(document.hidden||leaving||view||scope.active){last=now;return}
+ if(phone&&now-last<31)return;
  if(now-last<(dirty||keys.size||joy.x||joy.y?0:30))return;
  const dt=min(phone ? .085 : .26,(now-last)/1000);last=now;t+=dt;
  look.update(dt);
@@ -338,14 +339,14 @@ function frame(now){
   }else walk(player,dx,dz);
   pace+=speed*len*3.5;dirty=true;
  }
- if(dirty&&(!renderer.gpu||phone)&&prefs.quality==='auto'){
+ if(dirty&&!renderer.gpu&&prefs.quality==='auto'){
    moving=true;settled=now+(phone?420:140)
  }
  if(moving&&now>settled&&!dirty){moving=false;dirty=true}
  if(dirty){
   if(!top)player.y=height(player.x,player.z)+1.64+(prefs.calm?0:sin(pace)*.022);
   L=lens(player,w,h);
-  const scale=moving?min(1,Math.sqrt((phone?275000:315000)/(w*h))):1;
+  const scale=moving?min(1,Math.sqrt((phone?102000:315000)/(w*h))):1;
   const rw=Math.round(w*scale),rh=Math.round(h*scale);
   renderer.render(moving?lens(player,rw,rh):L,rw,rh);prompt();compass()
  }

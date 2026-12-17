@@ -138,7 +138,7 @@ export async function build({throughDoor=false}={}){
  // Warm contact light on blue snow and long shadows beneath the spruces.
  const glows=[...lamps,[-6.58,7.82],[-4.51,7.82],[-7.74,3.6],[-2.55,3.6],[-5.55,4.4],[15,-7.75],[-21.7,-7.1]];
  for(let a=-40;a<32;a+=8)for(let b=-48;b<16;b+=8){
-  const group=layer('field'+a+','+b,images.powder),n=20;
+  const group=layer('field'+a+','+b,images.powder),n=window.isleLite?12:20;
   const nearby=trees.filter(([x,z])=>abs(x-a-4)<10&&abs(z-b-4)<10);
   const warm=glows.filter(([x,z])=>abs(x-a-4)<8&&abs(z-b-4)<8);
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
