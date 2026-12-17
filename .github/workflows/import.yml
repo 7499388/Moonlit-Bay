@@ -32,6 +32,28 @@ jobs:
               return b.replace(b'\r\n',b'\n') if f.endswith(('.js','.html','.css','.webmanifest','.svg','.LICENSE')) else b
           with concurrent.futures.ThreadPoolExecutor(5) as pool:
               data=dict(zip(files,pool.map(get,files)))
+          # Strip only an insertion whose removal reproduces the original file hash.
+          originals={
+              'index.html':(30284,2880727,'e46bb0b26d383375e196ac41af01c4703f053e6082d68e560c4144867d6ab324'),
+              'bay.html':(295527,24566196,'3984499a9a91d79c4c3f7fa210dca39ff38d311cfcf5fd1e92f3ba9a01acf3dd'),
+              'cabin.html':(60225,5774346,'3bd70c32dea9ae262ac43e232df66aaee91ce855d4dec5ef1036edfb45cb9f9a'),
+              'Moonlit-Bay-Offline.html':(20346593,1750365442,'024cbb686e9389e56927ef7c17eec22f58f87e40134e8b58b2e36707be211bc5')}
+          for f,(size,total,digest) in originals.items():
+              b=data[f]; n=len(b)-size
+              if n<=0: continue
+              target=sum(b)-total
+              def recover(i):
+                  if not 0<=i<=size or sum(b[i:i+n])!=target: return False
+                  candidate=b[:i]+b[i+n:]
+                  if hashlib.sha256(candidate).hexdigest()!=digest: return False
+                  data[f]=candidate
+                  return True
+              if any(recover(i) for tag in [b'<head>',b'</head>',b'<body>',b'</body>',b'</html>'] for i in (b.find(tag),b.find(tag)+len(tag),b.find(tag)-n)): continue
+              acc=sum(b[:n])
+              for i in range(size+1):
+                  if acc==target and recover(i): break
+                  if i<size: acc+=b[i+n]-b[i]
+              else: raise ValueError('Cannot restore '+f)
           h=hashlib.sha256()
           for f,b in data.items(): h.update((f+'\0'+hashlib.sha256(b).hexdigest()).encode())
           if h.hexdigest()!='74030fc96d45cbf5ccaaea2c34772d99cfba43ef150a9e9ac7dd6a670028e3cf':
